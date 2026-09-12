@@ -245,8 +245,13 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
     });
   }
 
-  Widget _buildHomeContent(String name) {
-    return Column(
+ Widget _buildHomeContent(String name) {
+  return SingleChildScrollView(
+    physics: const BouncingScrollPhysics(),
+    padding: const EdgeInsets.only(
+      bottom: NilaSpacing.lg,
+    ),
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: NilaSpacing.lg),
@@ -279,33 +284,31 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
                 icon: Icons.alarm_outlined,
                 title: 'Reminder',
                 onTap: () {
-                  _showComingSoon(
-                    'Reminders',
-                  );
+                  _showComingSoon('Reminders');
                 },
               ),
             ),
+
             const SizedBox(width: NilaSpacing.sm),
+
             Expanded(
               child: _QuickAction(
                 icon: Icons.photo_library_outlined,
                 title: 'Memory',
                 onTap: () {
-                  _showComingSoon(
-                    'Memories',
-                  );
+                  _showComingSoon('Memories');
                 },
               ),
             ),
+
             const SizedBox(width: NilaSpacing.sm),
+
             Expanded(
               child: _QuickAction(
                 icon: Icons.nights_stay_outlined,
                 title: 'Dream',
                 onTap: () {
-                  _showComingSoon(
-                    'Dreams',
-                  );
+                  _showComingSoon('Dreams');
                 },
               ),
             ),
@@ -327,22 +330,26 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
           ),
           child: Column(
             children: [
-              Icon(
+              const Icon(
                 Icons.graphic_eq,
                 size: 54,
                 color: NilaColors.primaryBlue,
               ),
+
               const SizedBox(
                 height: NilaSpacing.md,
               ),
+
               Text(
                 '$name is ready',
-                style:
-                    NilaTextStyles.sectionTitle,
+                style: NilaTextStyles.sectionTitle,
+                textAlign: TextAlign.center,
               ),
+
               const SizedBox(
                 height: NilaSpacing.xs,
               ),
+
               const Text(
                 'Your companion is here whenever you need to talk.',
                 textAlign: TextAlign.center,
@@ -351,9 +358,15 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
             ],
           ),
         ),
+
+        const SizedBox(height: NilaSpacing.lg),
       ],
-    );
-  }
+    ),
+  );
+}
+
+
+        
 
   Widget _buildAssistantContent(String name) {
     final String statusText;
@@ -690,20 +703,22 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
   }
 
   Widget _buildBottomNavigation(String name) {
-    return SafeArea(
-      top: false,
-      child: Container(
+  return SafeArea(
+    top: false,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(
+        8,
+        4,
+        8,
+        8,
+      ),
+      decoration: const BoxDecoration(
+        color: NilaColors.background,
+      ),
+      child: SizedBox(
         height: 76,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: 6,
-        ),
-        decoration: const BoxDecoration(
-          color: NilaColors.background,
-        ),
         child: Row(
-          mainAxisAlignment:
-              MainAxisAlignment.spaceAround,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             _NavButton(
               icon: Icons.home_outlined,
@@ -714,10 +729,8 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
             ),
 
             _NavButton(
-              icon:
-                  Icons.photo_library_outlined,
-              selectedIcon:
-                  Icons.photo_library,
+              icon: Icons.photo_library_outlined,
+              selectedIcon: Icons.photo_library,
               label: 'Memories',
               selected: selectedTab == 1,
               onTap: () => _selectTab(1),
@@ -747,8 +760,9 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   @override
   void dispose() {
