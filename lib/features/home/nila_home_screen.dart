@@ -254,28 +254,95 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: NilaSpacing.lg),
+        const SizedBox(
+          height: NilaSpacing.lg,
+        ),
 
         Text(
-          'Good evening.',
+          'Good evening, $name.',
           style: NilaTextStyles.greeting,
         ),
 
-        const SizedBox(height: NilaSpacing.sm),
+        const SizedBox(
+          height: NilaSpacing.sm,
+        ),
 
         const Text(
-          'I’m here when you need me.',
+          'What can I help you with?',
           style: NilaTextStyles.body,
         ),
 
-        const SizedBox(height: NilaSpacing.xl),
+        const SizedBox(
+          height: NilaSpacing.xl,
+        ),
+
+        const Text(
+          'Talk to NILA',
+          style: NilaTextStyles.sectionTitle,
+        ),
+
+        const SizedBox(
+          height: NilaSpacing.md,
+        ),
+
+        GestureDetector(
+          onTap: () => _selectTab(2),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              vertical: NilaSpacing.xl,
+              horizontal: NilaSpacing.lg,
+            ),
+            decoration: BoxDecoration(
+              color: NilaColors.surface,
+              borderRadius: BorderRadius.circular(
+                NilaSpacing.cardRadius,
+              ),
+            ),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.graphic_eq,
+                  size: 56,
+                  color: NilaColors.primaryBlue,
+                ),
+
+                const SizedBox(
+                  height: NilaSpacing.md,
+                ),
+
+                Text(
+                  '$name is ready',
+                  style: NilaTextStyles.sectionTitle,
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(
+                  height: NilaSpacing.xs,
+                ),
+
+                const Text(
+                  'Tap here to talk with NILA.',
+                  style: NilaTextStyles.caption,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        const SizedBox(
+          height: NilaSpacing.xl,
+        ),
 
         const Text(
           'Quick actions',
           style: NilaTextStyles.sectionTitle,
         ),
 
-        const SizedBox(height: NilaSpacing.md),
+        const SizedBox(
+          height: NilaSpacing.md,
+        ),
 
         Row(
           children: [
@@ -289,7 +356,9 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
               ),
             ),
 
-            const SizedBox(width: NilaSpacing.sm),
+            const SizedBox(
+              width: NilaSpacing.sm,
+            ),
 
             Expanded(
               child: _QuickAction(
@@ -301,7 +370,9 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
               ),
             ),
 
-            const SizedBox(width: NilaSpacing.sm),
+            const SizedBox(
+              width: NilaSpacing.sm,
+            ),
 
             Expanded(
               child: _QuickAction(
@@ -315,12 +386,23 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
           ],
         ),
 
-        const SizedBox(height: NilaSpacing.xl),
+        const SizedBox(
+          height: NilaSpacing.xl,
+        ),
+
+        const Text(
+          'NILA status',
+          style: NilaTextStyles.sectionTitle,
+        ),
+
+        const SizedBox(
+          height: NilaSpacing.md,
+        ),
 
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(
-            NilaSpacing.lg,
+            NilaSpacing.md,
           ),
           decoration: BoxDecoration(
             color: NilaColors.surface,
@@ -328,38 +410,30 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
               NilaSpacing.cardRadius,
             ),
           ),
-          child: Column(
+          child: const Row(
             children: [
-              const Icon(
-                Icons.graphic_eq,
-                size: 54,
+              Icon(
+                Icons.check_circle_outline,
                 color: NilaColors.primaryBlue,
               ),
 
-              const SizedBox(
-                height: NilaSpacing.md,
+              SizedBox(
+                width: NilaSpacing.sm,
               ),
 
-              Text(
-                '$name is ready',
-                style: NilaTextStyles.sectionTitle,
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(
-                height: NilaSpacing.xs,
-              ),
-
-              const Text(
-                'Your companion is here whenever you need to talk.',
-                textAlign: TextAlign.center,
-                style: NilaTextStyles.caption,
+              Expanded(
+                child: Text(
+                  'Ready to listen and help.',
+                  style: NilaTextStyles.body,
+                ),
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: NilaSpacing.lg),
+        const SizedBox(
+          height: NilaSpacing.lg,
+        ),
       ],
     ),
   );
