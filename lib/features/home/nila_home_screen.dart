@@ -13,6 +13,7 @@ import '../security/memories/services/memory_service.dart';
 import '../notifications/memory_notification_service.dart';
 import '../notifications/memory_notifications_screen.dart';
 import '../dreams/dreams_screen.dart';
+import '../settings/settings_screen.dart';
 
 class NilaHomeScreen extends StatefulWidget {
   final OnboardingController controller;
@@ -756,46 +757,6 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
     );
   }
 
-  Widget _buildPlaceholder(
-    String title,
-    IconData icon,
-    String description,
-  ) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(
-          NilaSpacing.lg,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 54,
-              color: NilaColors.primaryBlue,
-            ),
-            const SizedBox(
-              height: NilaSpacing.md,
-            ),
-            Text(
-              title,
-              style: NilaTextStyles.greeting,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(
-              height: NilaSpacing.sm,
-            ),
-            Text(
-              description,
-              style: NilaTextStyles.body,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _showComingSoon(String feature) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -822,10 +783,8 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
         return const DreamsScreen();
 
       case 4:
-        return _buildPlaceholder(
-          'Settings',
-          Icons.settings_outlined,
-          'Manage your assistant and NILA preferences.',
+        return SettingsScreen(
+          controller: widget.controller,
         );
 
       default:
