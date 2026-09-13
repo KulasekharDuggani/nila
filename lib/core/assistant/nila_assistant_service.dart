@@ -60,52 +60,86 @@ class NilaAssistantService {
     return _askAI(message);
   }
 
-  // ===========================================================
-  // COMMAND ROUTER
-  // ===========================================================
+    // ===========================================================
+    // COMMAND ROUTER
+    // ===========================================================
 
-  String? _routeCommand(String message) {
-    // ---------------------------------------------------------
-    // COMMAND HISTORY
-    // ---------------------------------------------------------
+    String? _routeCommand(String message) {
+      // ---------------------------------------------------------
+      // CURRENT TIME
+      // ---------------------------------------------------------
 
-    final historyResponse =
-        _handleCommandHistory(message);
+      final timeResponse = _handleCurrentTime(message);
 
-    if (historyResponse != null) {
-      _addToRecentConversation(
-        message,
-        historyResponse,
-      );
+      if (timeResponse != null) {
+        _commandHistory.add(message);
 
-      // IMPORTANT:
-      // A history question is NOT itself a command.
-      return historyResponse;
+        _addToRecentConversation(
+          message,
+          timeResponse,
+        );
+
+        return timeResponse;
+      }
+
+      // ---------------------------------------------------------
+      // COMMAND HISTORY
+      // ---------------------------------------------------------
+
+      final historyResponse =
+          _handleCommandHistory(message);
+
+      if (historyResponse != null) {
+        _addToRecentConversation(
+          message,
+          historyResponse,
+        );
+
+        // IMPORTANT:
+        // A history question is NOT itself a command.
+        return historyResponse;
+      }
+
+      // ---------------------------------------------------------
+      // Future local features will be added here.
+      // ---------------------------------------------------------
+
+      return null;
     }
 
-    // ---------------------------------------------------------
-    // Future local features will be added here.
-    //
-    // Example:
-    //
-    // final memoryResponse =
-    //     _handleMemory(message);
-    //
-    // if (memoryResponse != null) {
-    //   return memoryResponse;
-    // }
-    //
-    // final settingsResponse =
-    //     _handleSettings(message);
-    //
-    // if (settingsResponse != null) {
-    //   return settingsResponse;
-    // }
-    //
-    // ---------------------------------------------------------
+    // ===========================================================
+    // CURRENT TIME
+    // ===========================================================
 
-    return null;
-  }
+    String? _handleCurrentTime(String message) {
+      final text = message.toLowerCase().trim();
+
+      final isTimeRequest =
+          text.contains('what is the time') ||
+          text.contains('what time is it') ||
+          text.contains('current time') ||
+          text.contains('tell me the time') ||
+          text.contains('time now') ||
+          text == 'time';
+
+      if (!isTimeRequest) {
+        return null;
+      }
+
+      final now = DateTime.now();
+
+      final hour = now.hour % 12 == 0
+          ? 12
+          : now.hour % 12;
+
+      final minute =
+          now.minute.toString().padLeft(2, '0');
+
+      final period =
+          now.hour >= 12 ? 'PM' : 'AM';
+
+      return 'It’s $hour:$minute $period.';
+    }
 
   // ===========================================================
   // AI REQUEST
