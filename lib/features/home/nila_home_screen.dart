@@ -220,7 +220,7 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
       debugPrint(voice.toString());
     }
 
-    await flutterTts.setLanguage('te-IN');
+    await flutterTts.setLanguage('en-IN');
     await flutterTts.setSpeechRate(0.45);
     await flutterTts.setPitch(1.0);
 
@@ -785,6 +785,11 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
       case 4:
         return SettingsScreen(
           controller: widget.controller,
+          onSettingsChanged: (){
+            if (mounted) {
+              setState(() {});
+            }
+          },
         );
 
       default:
