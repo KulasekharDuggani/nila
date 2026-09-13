@@ -7,6 +7,12 @@ import '../../app/theme/nila_spacing.dart';
 import '../../app/theme/nila_text_style.dart';
 import '../../core/assistant/nila_assistant_service.dart';
 import '../onboarding/state/onboarding_controller.dart';
+import '../security/memories/memories_screen.dart';
+import '../security/memories/models/memory.dart';
+import '../security/memories/services/memory_service.dart';
+import '../notifications/memory_notification_service.dart';
+import '../notifications/memory_notifications_screen.dart';
+import '../dreams/dreams_screen.dart';
 
 class NilaHomeScreen extends StatefulWidget {
   final OnboardingController controller;
@@ -37,6 +43,10 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
 
   int selectedTab = 0;
 
+  final MemoryService _memoryService = MemoryService();
+  List<Memory> _memoryAnniversaries = [];
+  bool _memoryNotificationsReady = false;
+
   @override
   void initState() {
     super.initState();
@@ -54,6 +64,125 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
 
     _initializeSpeech();
     _initializeTts();
+    _initializeMemoryNotifications();
+  }
+
+  Future<void> _initializeMemoryNotifications() async {
+    try {
+      final memories = await _memoryService.loadMemories();
+      await MemoryNotificationService.instance.syncMemoryAnniversaries(memories);
+
+      final now = DateTime.now();
+      final anniversaries = memories.where((memory) {
+        if (memory.createdAt.year >= now.year) return false;
+        if (memory.createdAt.month != now.month) return false;
+        if (memory.createdAt.day == now.day) return true;
+        if (memory.createdAt.month == 2 && memory.createdAt.day == 29) {
+          final isLeapYear = now.year % 4 == 0 && (now.year % 100 != 0 || now.year % 400 == 0);
+          return now.month == 2 && now.day == 28 && !isLeapYear;
+        }
+        return false;
+      }).toList();
+
+      if (!mounted) return;
+      setState(() {
+        _memoryAnniversaries = anniversaries;
+        _memoryNotificationsReady = true;
+      });
+    } catch (error) {
+      debugPrint('NILA memory notification setup error: $error');
+      if (mounted) {
+        setState(() => _memoryNotificationsReady = true);
+      }
+    }
+  }
+
+  void _openNotifications() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MemoryNotificationsScreen(
+          memories: _memoryAnniversaries,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotificationButton() {
+    final count = _memoryAnniversaries.length;
+    return IconButton(
+      onPressed: _openNotifications,
+      tooltip: 'Notifications',
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Icon(Icons.notifications_none_outlined, color: NilaColors.textPrimary),
+          if (count > 0)
+            Positioned(
+              right: -2,
+              top: -4,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: const BoxDecoration(
+                  color: NilaColors.primaryBlue,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$count',
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMemoryAnniversaryBanner() {
+    if (!_memoryNotificationsReady || _memoryAnniversaries.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final first = _memoryAnniversaries.first;
+    final years = DateTime.now().year - first.createdAt.year;
+    final extra = _memoryAnniversaries.length > 1
+        ? ' + ${_memoryAnniversaries.length - 1} more'
+        : '';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: NilaSpacing.lg),
+      child: InkWell(
+        onTap: _openNotifications,
+        borderRadius: BorderRadius.circular(NilaSpacing.cardRadius),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(NilaSpacing.md),
+          decoration: BoxDecoration(
+            color: NilaColors.surface,
+            borderRadius: BorderRadius.circular(NilaSpacing.cardRadius),
+            border: Border.all(color: NilaColors.primaryBlue.withValues(alpha: 0.35)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.auto_awesome_outlined, color: NilaColors.primaryBlue),
+              const SizedBox(width: NilaSpacing.sm),
+              Expanded(
+                child: Text(
+                  years == 1
+                      ? 'On this day 1 year ago: ${first.title}$extra'
+                      : 'On this day $years years ago: ${first.title}$extra',
+                  style: NilaTextStyles.body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: NilaColors.textSecondary),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _initializeSpeech() async {
@@ -271,6 +400,12 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
           'What can I help you with?',
           style: NilaTextStyles.body,
         ),
+
+        const SizedBox(
+          height: NilaSpacing.md,
+        ),
+
+        _buildMemoryAnniversaryBanner(),
 
         const SizedBox(
           height: NilaSpacing.xl,
@@ -678,21 +813,13 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
         return _buildHomeContent(name);
 
       case 1:
-        return _buildPlaceholder(
-          'Memories',
-          Icons.photo_library_outlined,
-          'Save moments, photos and memories here.',
-        );
+        return const MemoriesScreen();
 
       case 2:
         return _buildAssistantContent(name);
 
       case 3:
-        return _buildPlaceholder(
-          'Dreams',
-          Icons.nights_stay_outlined,
-          'Keep your dreams and thoughts in your diary.',
-        );
+        return const DreamsScreen();
 
       case 4:
         return _buildPlaceholder(
@@ -749,17 +876,20 @@ class _NilaHomeScreenState extends State<NilaHomeScreen> {
                     width: NilaSpacing.md,
                   ),
 
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      color:
-                          NilaColors.textPrimary,
-                      fontSize: 20,
-                      fontWeight:
-                          FontWeight.w700,
-                      letterSpacing: 1.5,
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: const TextStyle(
+                        color:
+                            NilaColors.textPrimary,
+                        fontSize: 20,
+                        fontWeight:
+                            FontWeight.w700,
+                        letterSpacing: 1.5,
+                      ),
                     ),
                   ),
+                  _buildNotificationButton(),
                 ],
               ),
 
