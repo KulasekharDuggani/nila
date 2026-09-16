@@ -48,9 +48,9 @@ class _DreamsScreenState extends State<DreamsScreen> {
       title: result.title,
       description: result.description,
       ownerUserId: '',
-      targetMonth: DateTime.now().month,
-      targetYear: DateTime.now().year,
-      targetDate: null,
+      targetMonth: result.targetMonth,
+      targetYear: result.targetYear,
+      targetDate: result.targetDate,
     );
 
     await _loadDreams();
@@ -62,6 +62,9 @@ class _DreamsScreenState extends State<DreamsScreen> {
       builder: (_) => _DreamFormDialog(
         initialTitle: dream.title,
         initialDescription: dream.description,
+        initialTargetMonth: dream.targetMonth,
+        initialTargetYear: dream.targetYear,
+        initialTargetDate: dream.targetDate,
         isEditing: true,
       ),
     );
@@ -72,9 +75,9 @@ class _DreamsScreenState extends State<DreamsScreen> {
       id: dream.id,
       title: result.title,
       description: result.description,
-      targetMonth: dream.targetMonth,
-      targetYear: dream.targetYear,
-      targetDate: dream.targetDate,
+      targetMonth: result.targetMonth,
+      targetYear: result.targetYear,
+      targetDate: result.targetDate,
     );
 
     await _loadDreams();
@@ -348,21 +351,33 @@ class _DreamsScreenState extends State<DreamsScreen> {
 class _DreamFormResult {
   final String title;
   final String description;
+  final int targetMonth;
+  final int targetYear;
+  final DateTime? targetDate;
 
   const _DreamFormResult({
     required this.title,
     required this.description,
+    required this.targetMonth,
+    required this.targetYear,
+    required this.targetDate,
   });
 }
 
 class _DreamFormDialog extends StatefulWidget {
   final String? initialTitle;
   final String? initialDescription;
+  final int? initialTargetMonth;
+  final int? initialTargetYear;
+  final DateTime? initialTargetDate;
   final bool isEditing;
 
   const _DreamFormDialog({
     this.initialTitle,
     this.initialDescription,
+    this.initialTargetMonth,
+    this.initialTargetYear,
+    this.initialTargetDate,
     this.isEditing = false,
   });
 
@@ -374,9 +389,30 @@ class _DreamFormDialogState extends State<_DreamFormDialog> {
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
 
+  late int _targetMonth;
+  late int _targetYear;
+  DateTime? _targetDate;
+
+  static const List<String> _months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
   @override
   void initState() {
     super.initState();
+
+    final now = DateTime.now();
 
     _titleController = TextEditingController(
       text: widget.initialTitle ?? '',
@@ -385,6 +421,10 @@ class _DreamFormDialogState extends State<_DreamFormDialog> {
     _descriptionController = TextEditingController(
       text: widget.initialDescription ?? '',
     );
+
+    _targetMonth = widget.initialTargetMonth ?? now.month;
+    _targetYear = widget.initialTargetYear ?? now.year;
+    _targetDate = widget.initialTargetDate;
   }
 
   @override
@@ -392,6 +432,43 @@ class _DreamFormDialogState extends State<_DreamFormDialog> {
     _titleController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  Future<void> _selectExactDate() async {
+    final now = DateTime.now();
+
+    final initialDate = _targetDate ??
+        DateTime(
+          _targetYear,
+          _targetMonth,
+          1,
+        );
+
+    final firstDate = DateTime(now.year, now.month, now.day);
+
+    final safeInitialDate =
+        initialDate.isBefore(firstDate) ? firstDate : initialDate;
+
+    final selectedDate = await showDatePicker(
+      context: context,
+      initialDate: safeInitialDate,
+      firstDate: firstDate,
+      lastDate: DateTime(now.year + 10, 12, 31),
+    );
+
+    if (selectedDate == null) return;
+
+    setState(() {
+      _targetDate = selectedDate;
+      _targetMonth = selectedDate.month;
+      _targetYear = selectedDate.year;
+    });
+  }
+
+  void _clearExactDate() {
+    setState(() {
+      _targetDate = null;
+    });
   }
 
   void _submit() {
@@ -407,12 +484,17 @@ class _DreamFormDialogState extends State<_DreamFormDialog> {
       _DreamFormResult(
         title: title,
         description: description,
+        targetMonth: _targetMonth,
+        targetYear: _targetYear,
+        targetDate: _targetDate,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final currentYear = DateTime.now().year;
+
     return AlertDialog(
       title: Text(
         widget.isEditing ? 'Edit dream' : 'Add dream',
@@ -420,6 +502,7 @@ class _DreamFormDialogState extends State<_DreamFormDialog> {
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
               controller: _titleController,
@@ -440,6 +523,104 @@ class _DreamFormDialogState extends State<_DreamFormDialog> {
                 alignLabelWithHint: true,
               ),
             ),
+            const SizedBox(height: 22),
+            const Text(
+              'Target',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Choose when you want to achieve this dream.',
+              style: NilaTextStyles.caption,
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _targetMonth,
+                    decoration: const InputDecoration(
+                      labelText: 'Month',
+                    ),
+                    items: List.generate(
+                      12,
+                      (index) {
+                        final month = index + 1;
+
+                        return DropdownMenuItem<int>(
+                          value: month,
+                          child: Text(_months[index]),
+                        );
+                      },
+                    ),
+                    onChanged: (value) {
+                      if (value == null) return;
+
+                      setState(() {
+                        _targetMonth = value;
+
+                        if (_targetDate != null &&
+                            _targetDate!.month != value) {
+                          _targetDate = null;
+                        }
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _targetYear,
+                    decoration: const InputDecoration(
+                      labelText: 'Year',
+                    ),
+                    items: List.generate(
+                      11,
+                      (index) {
+                        final year = currentYear + index;
+
+                        return DropdownMenuItem<int>(
+                          value: year,
+                          child: Text(year.toString()),
+                        );
+                      },
+                    ),
+                    onChanged: (value) {
+                      if (value == null) return;
+
+                      setState(() {
+                        _targetYear = value;
+
+                        if (_targetDate != null &&
+                            _targetDate!.year != value) {
+                          _targetDate = null;
+                        }
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: _selectExactDate,
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: Text(
+                _targetDate == null
+                    ? 'Choose exact date (optional)'
+                    : 'Exact date: ${_formatDate(_targetDate!)}',
+              ),
+            ),
+            if (_targetDate != null) ...[
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: _clearExactDate,
+                child: const Text('Remove exact date'),
+              ),
+            ],
           ],
         ),
       ),
@@ -457,6 +638,16 @@ class _DreamFormDialogState extends State<_DreamFormDialog> {
       ],
     );
   }
+
+  String _formatDate(DateTime date) {
+    final local = date.toLocal();
+
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    final year = local.year;
+
+    return '$day/$month/$year';
+  }
 }
 
 class _DreamDetailsScreen extends StatelessWidget {
@@ -465,6 +656,29 @@ class _DreamDetailsScreen extends StatelessWidget {
   const _DreamDetailsScreen({
     required this.dream,
   });
+
+  String _monthName(int month) {
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+
+    if (month < 1 || month > 12) {
+      return 'Unknown';
+    }
+
+    return months[month - 1];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -490,6 +704,20 @@ class _DreamDetailsScreen extends StatelessWidget {
             'Created ${_formatDate(dream.createdAt)}',
             style: NilaTextStyles.caption.copyWith(fontSize: 13),
           ),
+
+          const SizedBox(height: 6),
+          Text(
+            'Target: ${_monthName(dream.targetMonth)} ${dream.targetYear}',
+            style: NilaTextStyles.caption.copyWith(fontSize: 13),
+          ),
+          if (dream.targetDate != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              'Exact date: ${_formatDate(dream.targetDate!)}',
+              style: NilaTextStyles.caption.copyWith(fontSize: 13),
+            ),
+          ],
+
           if (dream.modifiedAt != dream.createdAt) ...[
             const SizedBox(height: 3),
             Text(
