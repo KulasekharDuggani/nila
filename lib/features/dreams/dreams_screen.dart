@@ -47,6 +47,10 @@ class _DreamsScreenState extends State<DreamsScreen> {
     await _dreamService.addDream(
       title: result.title,
       description: result.description,
+      ownerUserId: '',
+      targetMonth: DateTime.now().month,
+      targetYear: DateTime.now().year,
+      targetDate: null,
     );
 
     await _loadDreams();
@@ -68,6 +72,9 @@ class _DreamsScreenState extends State<DreamsScreen> {
       id: dream.id,
       title: result.title,
       description: result.description,
+      targetMonth: dream.targetMonth,
+      targetYear: dream.targetYear,
+      targetDate: dream.targetDate,
     );
 
     await _loadDreams();
