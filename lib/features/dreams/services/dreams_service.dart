@@ -33,6 +33,11 @@ class DreamService {
   Future<Dream> addDream({
     required String title,
     required String description,
+    required String ownerUserId,
+    required int targetMonth,
+    required int targetYear,
+    DateTime? targetDate,
+    List<String> collaboratorUserIds = const [],
   }) async {
     final now = DateTime.now();
 
@@ -40,6 +45,11 @@ class DreamService {
       id: _uuid.v4(),
       title: title,
       description: description,
+      ownerUserId: ownerUserId,
+      collaboratorUserIds: collaboratorUserIds,
+      targetMonth: targetMonth,
+      targetYear: targetYear,
+      targetDate: targetDate,
       createdAt: now,
       modifiedAt: now,
     );
@@ -56,6 +66,9 @@ class DreamService {
     required String id,
     required String title,
     required String description,
+    required int targetMonth,
+    required int targetYear,
+    DateTime? targetDate,
   }) async {
     final dreams = await getDreams();
 
@@ -68,6 +81,9 @@ class DreamService {
     final updatedDream = dreams[index].copyWith(
       title: title,
       description: description,
+      targetMonth: targetMonth,
+      targetYear: targetYear,
+      targetDate: targetDate,
       modifiedAt: DateTime.now(),
     );
 

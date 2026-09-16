@@ -2,6 +2,20 @@ class Dream {
   final String id;
   final String title;
   final String description;
+
+  /// The NILA user who owns this dream.
+  final String ownerUserId;
+
+  /// NILA user IDs collaborating on this dream.
+  final List<String> collaboratorUserIds;
+
+  /// Target month and year are required for collaborative dreams.
+  final int targetMonth;
+  final int targetYear;
+
+  /// Optional exact target date.
+  final DateTime? targetDate;
+
   final DateTime createdAt;
   final DateTime modifiedAt;
 
@@ -9,6 +23,11 @@ class Dream {
     required this.id,
     required this.title,
     required this.description,
+    required this.ownerUserId,
+    required this.collaboratorUserIds,
+    required this.targetMonth,
+    required this.targetYear,
+    this.targetDate,
     required this.createdAt,
     required this.modifiedAt,
   });
@@ -16,12 +35,23 @@ class Dream {
   Dream copyWith({
     String? title,
     String? description,
+    String? ownerUserId,
+    List<String>? collaboratorUserIds,
+    int? targetMonth,
+    int? targetYear,
+    DateTime? targetDate,
     DateTime? modifiedAt,
   }) {
     return Dream(
       id: id,
       title: title ?? this.title,
       description: description ?? this.description,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      collaboratorUserIds:
+          collaboratorUserIds ?? this.collaboratorUserIds,
+      targetMonth: targetMonth ?? this.targetMonth,
+      targetYear: targetYear ?? this.targetYear,
+      targetDate: targetDate ?? this.targetDate,
       createdAt: createdAt,
       modifiedAt: modifiedAt ?? this.modifiedAt,
     );
@@ -32,18 +62,47 @@ class Dream {
       'id': id,
       'title': title,
       'description': description,
+      'ownerUserId': ownerUserId,
+      'collaboratorUserIds': collaboratorUserIds,
+      'targetMonth': targetMonth,
+      'targetYear': targetYear,
+      'targetDate': targetDate?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'modifiedAt': modifiedAt.toIso8601String(),
     };
   }
 
   factory Dream.fromJson(Map<String, dynamic> json) {
+    final rawCollaborators = json['collaboratorUserIds'];
+
     return Dream(
       id: json['id'] as String,
       title: json['title'] as String,
       description: json['description'] as String,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      modifiedAt: DateTime.parse(json['modifiedAt'] as String),
+
+      // Backward-compatible defaults for existing dreams.
+      ownerUserId: json['ownerUserId'] as String? ?? '',
+      collaboratorUserIds: rawCollaborators is List
+          ? rawCollaborators.map((item) => item.toString()).toList()
+          : <String>[],
+
+      // Existing dreams did not have a target.
+      // These defaults allow them to continue loading.
+      targetMonth: json['targetMonth'] as int? ?? 1,
+      targetYear: json['targetYear'] as int? ?? 2000,
+
+      targetDate: json['targetDate'] == null
+          ? null
+          : DateTime.tryParse(
+              json['targetDate'] as String,
+            ),
+
+      createdAt: DateTime.parse(
+        json['createdAt'] as String,
+      ),
+      modifiedAt: DateTime.parse(
+        json['modifiedAt'] as String,
+      ),
     );
   }
 }
