@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:local_auth/local_auth.dart';
 
 import '../../app/theme/nila_colors.dart';
 import '../../app/theme/nila_spacing.dart';
@@ -24,14 +25,122 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
   final SecureStorageService secureStorage =
       SecureStorageService();
 
+  final LocalAuthentication localAuth =
+      LocalAuthentication();
+
   String? errorMessage;
+
   bool isChecking = false;
   bool obscurePin = true;
+  bool biometricAvailable = false;
+  bool isAuthenticatingBiometrically = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _prepareBiometricAuthentication();
+    });
+  }
 
   @override
   void dispose() {
     pinController.dispose();
     super.dispose();
+  }
+
+  Future<void> _prepareBiometricAuthentication() async {
+    try {
+      final isSupported =
+          await localAuth.isDeviceSupported();
+
+      if (!isSupported) {
+        return;
+      }
+
+      final availableBiometrics =
+          await localAuth.getAvailableBiometrics();
+
+      debugPrint(
+        'NILA: Available biometrics = $availableBiometrics',
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        biometricAvailable =
+            availableBiometrics.isNotEmpty;
+      });
+
+      if (biometricAvailable) {
+        await _authenticateWithBiometric();
+      }
+    } catch (error) {
+      debugPrint(
+        'NILA: Biometric setup failed: $error',
+      );
+    }
+  }
+
+  Future<void> _authenticateWithBiometric() async {
+    if (isAuthenticatingBiometrically ||
+        isChecking ||
+        !biometricAvailable) {
+      return;
+    }
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      isAuthenticatingBiometrically = true;
+      errorMessage = null;
+    });
+
+    try {
+      final didAuthenticate =
+          await localAuth.authenticate(
+        localizedReason:
+            'Use your fingerprint or biometric to unlock NILA',
+        biometricOnly: true,
+        persistAcrossBackgrounding: true,
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      if (didAuthenticate) {
+        debugPrint(
+          'NILA: Biometric authentication successful.',
+        );
+
+        widget.onUnlocked?.call();
+        return;
+      }
+
+      debugPrint(
+        'NILA: Biometric authentication cancelled or failed.',
+      );
+    } on LocalAuthException catch (error) {
+      debugPrint(
+        'NILA: Biometric authentication error: $error',
+      );
+    } catch (error) {
+      debugPrint(
+        'NILA: Unexpected biometric error: $error',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isAuthenticatingBiometrically = false;
+        });
+      }
+    }
   }
 
   Future<void> _unlock() async {
@@ -52,7 +161,8 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
       isChecking = true;
     });
 
-    final isCorrect = await secureStorage.verifyPin(pin);
+    final isCorrect =
+        await secureStorage.verifyPin(pin);
 
     if (!mounted) {
       return;
@@ -63,13 +173,17 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
     });
 
     if (isCorrect) {
-      debugPrint('PIN verified successfully.');
+      debugPrint(
+        'PIN verified successfully.',
+      );
+
       widget.onUnlocked?.call();
       return;
     }
 
     setState(() {
-      errorMessage = 'Incorrect PIN. Please try again.';
+      errorMessage =
+          'Incorrect PIN. Please try again.';
       pinController.clear();
     });
   }
@@ -78,25 +192,29 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: NilaColors.background,
+      resizeToAvoidBottomInset: true,
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.all(NilaSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const Spacer(),
+              const SizedBox(height: NilaSpacing.lg),
 
               Container(
                 width: 72,
                 height: 72,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: NilaColors.surface,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.lock_outline,
+                child: Icon(
+                  biometricAvailable
+                      ? Icons.fingerprint
+                      : Icons.lock_outline,
                   color: NilaColors.primaryBlue,
-                  size: 34,
+                  size: 38,
                 ),
               ),
 
@@ -110,13 +228,66 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
 
               const SizedBox(height: NilaSpacing.md),
 
-              const Text(
-                'Enter your NILA PIN to continue.',
+              Text(
+                biometricAvailable
+                    ? 'Use your fingerprint or enter your PIN to continue.'
+                    : 'Enter your NILA PIN to continue.',
                 style: NilaTextStyles.body,
                 textAlign: TextAlign.center,
               ),
 
               const SizedBox(height: NilaSpacing.xl),
+
+              if (biometricAvailable) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed:
+                        isAuthenticatingBiometrically || isChecking
+                            ? null
+                            : _authenticateWithBiometric,
+                    icon: isAuthenticatingBiometrically
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.fingerprint,
+                            size: 28,
+                          ),
+                    label: Text(
+                      isAuthenticatingBiometrically
+                          ? 'Checking biometric...'
+                          : 'Use fingerprint',
+                      style: NilaTextStyles.button,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: NilaColors.textPrimary,
+                      side: const BorderSide(
+                        color: NilaColors.primaryBlue,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          NilaSpacing.buttonRadius,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: NilaSpacing.lg),
+
+                const Text(
+                  'or enter your PIN',
+                  style: NilaTextStyles.caption,
+                ),
+
+                const SizedBox(height: NilaSpacing.lg),
+              ],
 
               TextField(
                 controller: pinController,
@@ -185,7 +356,10 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton(
-                  onPressed: isChecking ? null : _unlock,
+                  onPressed:
+                      isChecking || isAuthenticatingBiometrically
+                          ? null
+                          : _unlock,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: NilaColors.primaryBlue,
                     foregroundColor: NilaColors.textPrimary,
@@ -211,7 +385,7 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
                 ),
               ),
 
-              const Spacer(),
+              const SizedBox(height: NilaSpacing.xl),
 
               const Text(
                 'Your private space stays yours.',
@@ -219,7 +393,7 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
                 textAlign: TextAlign.center,
               ),
 
-              const SizedBox(height: NilaSpacing.lg),
+              const SizedBox(height: NilaSpacing.md),
             ],
           ),
         ),
