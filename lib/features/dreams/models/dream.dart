@@ -16,6 +16,12 @@ class Dream {
   /// Optional exact target date.
   final DateTime? targetDate;
 
+  /// Whether this dream has been completed.
+  final bool isCompleted;
+
+  /// The date and time when this dream was completed.
+  final DateTime? completedAt;
+
   final DateTime createdAt;
   final DateTime modifiedAt;
 
@@ -28,6 +34,8 @@ class Dream {
     required this.targetMonth,
     required this.targetYear,
     this.targetDate,
+    required this.isCompleted,
+    this.completedAt,
     required this.createdAt,
     required this.modifiedAt,
   });
@@ -40,7 +48,10 @@ class Dream {
     int? targetMonth,
     int? targetYear,
     DateTime? targetDate,
+    bool? isCompleted,
+    DateTime? completedAt,
     DateTime? modifiedAt,
+    bool clearCompletedAt = false,
   }) {
     return Dream(
       id: id,
@@ -52,6 +63,10 @@ class Dream {
       targetMonth: targetMonth ?? this.targetMonth,
       targetYear: targetYear ?? this.targetYear,
       targetDate: targetDate ?? this.targetDate,
+      isCompleted: isCompleted ?? this.isCompleted,
+      completedAt: clearCompletedAt
+          ? null
+          : completedAt ?? this.completedAt,
       createdAt: createdAt,
       modifiedAt: modifiedAt ?? this.modifiedAt,
     );
@@ -67,6 +82,8 @@ class Dream {
       'targetMonth': targetMonth,
       'targetYear': targetYear,
       'targetDate': targetDate?.toIso8601String(),
+      'isCompleted': isCompleted,
+      'completedAt': completedAt?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'modifiedAt': modifiedAt.toIso8601String(),
     };
@@ -95,6 +112,15 @@ class Dream {
           ? null
           : DateTime.tryParse(
               json['targetDate'] as String,
+            ),
+
+      // Existing dreams are considered incomplete.
+      isCompleted: json['isCompleted'] as bool? ?? false,
+
+      completedAt: json['completedAt'] == null
+          ? null
+          : DateTime.tryParse(
+              json['completedAt'] as String,
             ),
 
       createdAt: DateTime.parse(

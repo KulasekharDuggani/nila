@@ -700,6 +700,61 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
     _loadMilestones();
   }
 
+  Widget _buildCompletionCard() {
+    if (!_dream.isCompleted) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 14,
+      ),
+      decoration: BoxDecoration(
+        color: NilaColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: NilaColors.safetyGreen,
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.check_circle,
+            color: NilaColors.safetyGreen,
+            size: 26,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Dream Completed',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: NilaColors.textPrimary,
+                  ),
+                ),
+                if (_dream.completedAt != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    'Completed ${_formatMilestoneDate(_dream.completedAt!)}',
+                    style: NilaTextStyles.caption,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _editMilestone(
     DreamMilestone milestone,
   ) async {
@@ -1021,22 +1076,62 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
     DreamMilestone milestone,
     bool isCompleted,
   ) async {
-    final updated =
-        await _milestoneService.setCompleted(
-      milestoneId: milestone.id,
-      isCompleted: isCompleted,
+    try {
+      final updatedMilestone =
+          await _milestoneService.setCompleted(
+        milestoneId: milestone.id,
+        isCompleted: isCompleted,
+      );
+
+      setState(() {
+        final index = _milestones.indexWhere(
+          (item) => item.id == updatedMilestone.id,
+        );
+
+        if (index != -1) {
+          _milestones[index] = updatedMilestone;
+        }
+      });
+
+      await _updateDreamCompletionStatus();
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not update milestone: $error',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _updateDreamCompletionStatus() async {
+    if (_milestones.isEmpty) {
+      return;
+    }
+
+    final allCompleted = _milestones.every(
+      (milestone) => milestone.isCompleted,
+    );
+
+    final shouldBeCompleted = allCompleted;
+
+    if (_dream.isCompleted == shouldBeCompleted) {
+      return;
+    }
+
+    final updatedDream =
+        await _dreamService.updateCompletionStatus(
+      dreamId: _dream.id,
+      isCompleted: shouldBeCompleted,
     );
 
     if (!mounted) return;
 
     setState(() {
-      final index = _milestones.indexWhere(
-        (item) => item.id == updated.id,
-      );
-
-      if (index != -1) {
-        _milestones[index] = updated;
-      }
+      _dream = updatedDream;
     });
   }
 
@@ -1311,74 +1406,80 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final dream = _dream;
+    Widget build(BuildContext context) {
+      final dream = _dream;
 
-    return Scaffold(
-      backgroundColor: NilaColors.background,
-      appBar: AppBar(
-        title: const Text('Dream'),
+      return Scaffold(
         backgroundColor: NilaColors.background,
-        elevation: 0,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
-        children: [
-          Text(
-            dream.title,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Created ${_formatDate(dream.createdAt)}',
-            style: NilaTextStyles.caption.copyWith(fontSize: 13),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Target: ${_monthName(dream.targetMonth)} ${dream.targetYear}',
-            style: NilaTextStyles.caption.copyWith(fontSize: 13),
-          ),
-          if (dream.targetDate != null) ...[
-            const SizedBox(height: 3),
+        appBar: AppBar(
+          title: const Text('Dream'),
+          backgroundColor: NilaColors.background,
+          elevation: 0,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
+          children: [
             Text(
-              'Exact date: ${_formatDate(dream.targetDate!)}',
-              style: NilaTextStyles.caption.copyWith(fontSize: 13),
-            ),
-          ],
-          if (dream.modifiedAt != dream.createdAt) ...[
-            const SizedBox(height: 3),
-            Text(
-              'Modified ${_formatDate(dream.modifiedAt)}',
-              style: NilaTextStyles.caption.copyWith(fontSize: 13),
-            ),
-          ],
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: NilaColors.surface,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              dream.description,
+              dream.title,
               style: const TextStyle(
-                fontSize: 16,
-                height: 1.5,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          ),
-          const SizedBox(height: 24),
-          _buildMilestonesSection(),
-          _buildProgressHistorySection(),
-          const SizedBox(height: 24),
-          _buildCollaboratorsSection(),
-        ],
-      ),
-    );
-  }
+            const SizedBox(height: 10),
+            Text(
+              'Created ${_formatDate(dream.createdAt)}',
+              style: NilaTextStyles.caption.copyWith(fontSize: 13),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Target: ${_monthName(dream.targetMonth)} ${dream.targetYear}',
+              style: NilaTextStyles.caption.copyWith(fontSize: 13),
+            ),
+            if (dream.targetDate != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                'Exact date: ${_formatDate(dream.targetDate!)}',
+                style: NilaTextStyles.caption.copyWith(fontSize: 13),
+              ),
+            ],
+            if (dream.modifiedAt != dream.createdAt) ...[
+              const SizedBox(height: 3),
+              Text(
+                'Modified ${_formatDate(dream.modifiedAt)}',
+                style: NilaTextStyles.caption.copyWith(fontSize: 13),
+              ),
+            ],
+
+            const SizedBox(height: 24),
+
+            // Dream completion status.
+            _buildCompletionCard(),
+
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: NilaColors.surface,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                dream.description,
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.5,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 24),
+            _buildMilestonesSection(),
+            _buildProgressHistorySection(),
+            const SizedBox(height: 24),
+            _buildCollaboratorsSection(),
+          ],
+        ),
+      );
+    }
 
   Widget _buildProgressHistorySection() {
     final completedMilestones = _milestones

@@ -50,6 +50,8 @@ class DreamService {
       targetMonth: targetMonth,
       targetYear: targetYear,
       targetDate: targetDate,
+      isCompleted: false,
+      completedAt: null,
       createdAt: now,
       modifiedAt: now,
     );
@@ -100,6 +102,34 @@ class DreamService {
     dreams.removeWhere((dream) => dream.id == id);
 
     await _saveDreams(dreams);
+  }
+
+  Future<Dream> updateCompletionStatus({
+    required String dreamId,
+    required bool isCompleted,
+  }) async {
+    final dreams = await getDreams();
+
+    final index = dreams.indexWhere(
+      (dream) => dream.id == dreamId,
+    );
+
+    if (index == -1) {
+      throw Exception('Dream not found');
+    }
+
+    final updatedDream = dreams[index].copyWith(
+      isCompleted: isCompleted,
+      completedAt: isCompleted ? DateTime.now() : null,
+      clearCompletedAt: !isCompleted,
+      modifiedAt: DateTime.now(),
+    );
+
+    dreams[index] = updatedDream;
+
+    await _saveDreams(dreams);
+
+    return updatedDream;
   }
 
   Future<void> _saveDreams(List<Dream> dreams) async {
