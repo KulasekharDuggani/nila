@@ -787,6 +787,23 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
     });
   }
 
+  String _formatMilestoneDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final year = date.year.toString();
+
+    final hour = date.hour == 0
+        ? 12
+        : date.hour > 12
+            ? date.hour - 12
+            : date.hour;
+
+    final minute = date.minute.toString().padLeft(2, '0');
+    final period = date.hour >= 12 ? 'PM' : 'AM';
+
+    return '$day/$month/$year • $hour:$minute $period';
+  }
+
   Future<void> _deleteMilestone(
     DreamMilestone milestone,
   ) async {
@@ -1355,10 +1372,54 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
           ),
           const SizedBox(height: 24),
           _buildMilestonesSection(),
+          _buildProgressHistorySection(),
           const SizedBox(height: 24),
           _buildCollaboratorsSection(),
         ],
       ),
+    );
+  }
+
+  Widget _buildProgressHistorySection() {
+    final completedMilestones = _milestones
+        .where((milestone) =>
+            milestone.isCompleted &&
+            milestone.completedAt != null)
+        .toList()
+      ..sort((a, b) =>
+          b.completedAt!.compareTo(a.completedAt!));
+
+    if (completedMilestones.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        const Text(
+          'Progress History',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ...completedMilestones.map(
+          (milestone) => ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(
+              Icons.check_circle_outline,
+            ),
+            title: Text(milestone.title),
+            subtitle: Text(
+              'Completed ${_formatMilestoneDate(
+                milestone.completedAt!,
+              )}',
+            ),
+          ),
+        ),
+      ],
     );
   }
 

@@ -22,6 +22,7 @@ class DreamMilestone {
     String? description,
     bool? isCompleted,
     DateTime? completedAt,
+    bool clearCompletedAt = false,
   }) {
     return DreamMilestone(
       id: id,
@@ -30,7 +31,10 @@ class DreamMilestone {
       description: description ?? this.description,
       isCompleted: isCompleted ?? this.isCompleted,
       createdAt: createdAt,
-      completedAt: completedAt ?? this.completedAt,
+      completedAt:
+          clearCompletedAt
+              ? null
+              : completedAt ?? this.completedAt,
     );
   }
 

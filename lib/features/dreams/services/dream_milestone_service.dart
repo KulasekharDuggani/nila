@@ -87,8 +87,8 @@ class DreamMilestoneService {
     final updatedMilestone =
         milestones[index].copyWith(
       isCompleted: isCompleted,
-      completedAt:
-          isCompleted ? now : null,
+      completedAt: isCompleted ? now : null,
+      clearCompletedAt: !isCompleted,
     );
 
     milestones[index] = updatedMilestone;
