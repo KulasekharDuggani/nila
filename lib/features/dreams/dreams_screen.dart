@@ -10,6 +10,8 @@ import '../social/models/nila_connection.dart';
 import '../social/services/nila_connection_service.dart';
 import '../social/services/nila_discovery_service.dart';
 import '../social/models/nila_discovery_user.dart';
+import 'models/dream_milestone.dart';
+import 'services/dream_milestone_service.dart';
 
 class DreamsScreen extends StatefulWidget {
   const DreamsScreen({super.key});
@@ -678,6 +680,12 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
 
   Map<String, NilaDiscoveryUser> _collaboratorProfiles = {};
 
+  final DreamMilestoneService _milestoneService =
+      DreamMilestoneService();
+
+  List<DreamMilestone> _milestones = [];
+  bool _isLoadingMilestones = true;
+
   late Dream _dream;
   List<NilaConnection> _acceptedConnections = [];
   bool _isLoadingConnections = true;
@@ -689,6 +697,218 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
     _dream = widget.dream;
     _loadAcceptedConnections();
     _loadCollaboratorProfiles();
+    _loadMilestones();
+  }
+
+  Widget _buildMilestonesSection() {
+    final completedCount =
+        _milestones.where((milestone) => milestone.isCompleted).length;
+
+    final totalCount = _milestones.length;
+
+    final progress =
+        totalCount == 0 ? 0.0 : completedCount / totalCount;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: NilaColors.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Milestones',
+                  style: NilaTextStyles.sectionTitle,
+                ),
+              ),
+              IconButton(
+                onPressed: _showAddMilestoneDialog,
+                tooltip: 'Add milestone',
+                icon: const Icon(
+                  Icons.add_task_outlined,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (_isLoadingMilestones)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(12),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          else if (_milestones.isEmpty)
+            const Text(
+              'No milestones yet.',
+              style: NilaTextStyles.caption,
+            )
+          else ...[
+            Text(
+              '$completedCount of $totalCount completed',
+              style: NilaTextStyles.caption,
+            ),
+            const SizedBox(height: 10),
+            LinearProgressIndicator(
+              value: progress,
+              minHeight: 7,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            const SizedBox(height: 12),
+            ..._milestones.map(_buildMilestoneTile),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMilestoneTile(
+    DreamMilestone milestone,
+  ) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Checkbox(
+        value: milestone.isCompleted,
+        onChanged: (value) {
+          if (value == null) return;
+
+          _toggleMilestone(
+            milestone,
+            value,
+          );
+        },
+      ),
+      title: Text(
+        milestone.title,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          decoration: milestone.isCompleted
+              ? TextDecoration.lineThrough
+              : null,
+        ),
+      ),
+      subtitle: milestone.description.isEmpty
+          ? null
+          : Text(
+              milestone.description,
+            ),
+    );
+  }
+
+  Future<void> _loadMilestones() async {
+    final milestones =
+        await _milestoneService.getMilestones(_dream.id);
+
+    if (!mounted) return;
+
+    setState(() {
+      _milestones = milestones;
+      _isLoadingMilestones = false;
+    });
+  }
+
+  Future<void> _toggleMilestone(
+    DreamMilestone milestone,
+    bool isCompleted,
+  ) async {
+    final updated =
+        await _milestoneService.setCompleted(
+      milestoneId: milestone.id,
+      isCompleted: isCompleted,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      final index = _milestones.indexWhere(
+        (item) => item.id == updated.id,
+      );
+
+      if (index != -1) {
+        _milestones[index] = updated;
+      }
+    });
+  }
+
+  Future<void> _showAddMilestoneDialog() async {
+    final titleController = TextEditingController();
+    final descriptionController =
+        TextEditingController();
+
+    final shouldSave = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Add milestone'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleController,
+                decoration: const InputDecoration(
+                  labelText: 'Milestone',
+                  hintText: 'What do you want to complete?',
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: descriptionController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Description',
+                  hintText: 'Optional details',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (titleController.text.trim().isEmpty) {
+                  return;
+                }
+
+                Navigator.pop(context, true);
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldSave != true) {
+      titleController.dispose();
+      descriptionController.dispose();
+      return;
+    }
+
+    final milestone =
+        await _milestoneService.addMilestone(
+      dreamId: _dream.id,
+      title: titleController.text,
+      description: descriptionController.text,
+    );
+
+    titleController.dispose();
+    descriptionController.dispose();
+
+    if (!mounted) return;
+
+    setState(() {
+      _milestones.add(milestone);
+    });
   }
 
   Future<void> _loadCollaboratorProfiles() async {
@@ -945,6 +1165,8 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 24),
+          _buildMilestonesSection(),
           const SizedBox(height: 24),
           _buildCollaboratorsSection(),
         ],
