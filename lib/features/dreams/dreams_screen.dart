@@ -700,6 +700,137 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
     _loadMilestones();
   }
 
+  Future<void> _editMilestone(
+    DreamMilestone milestone,
+  ) async {
+    final titleController = TextEditingController(
+      text: milestone.title,
+    );
+
+    final descriptionController =
+        TextEditingController(
+      text: milestone.description,
+    );
+
+    final shouldSave = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Edit milestone'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleController,
+                decoration: const InputDecoration(
+                  labelText: 'Milestone',
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: descriptionController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Description',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (titleController.text.trim().isEmpty) {
+                  return;
+                }
+
+                Navigator.pop(context, true);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldSave != true) {
+      titleController.dispose();
+      descriptionController.dispose();
+      return;
+    }
+
+    final updated =
+        await _milestoneService.updateMilestone(
+      milestoneId: milestone.id,
+      title: titleController.text,
+      description: descriptionController.text,
+    );
+
+    titleController.dispose();
+    descriptionController.dispose();
+
+    if (!mounted) return;
+
+    setState(() {
+      final index = _milestones.indexWhere(
+        (item) => item.id == updated.id,
+      );
+
+      if (index != -1) {
+        _milestones[index] = updated;
+      }
+    });
+  }
+
+  Future<void> _deleteMilestone(
+    DreamMilestone milestone,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Delete milestone?'),
+          content: Text(
+            'Delete "${milestone.title}"?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(context, true);
+              },
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete != true) return;
+
+    await _milestoneService.deleteMilestone(
+      milestone.id,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _milestones.removeWhere(
+        (item) => item.id == milestone.id,
+      );
+    });
+  }
+
   Widget _buildMilestonesSection() {
     final completedCount =
         _milestones.where((milestone) => milestone.isCompleted).length;
@@ -797,6 +928,63 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
           : Text(
               milestone.description,
             ),
+      onLongPress: () {
+        _showMilestoneActions(milestone);
+      },
+    );
+  }
+
+  void _showMilestoneActions(
+    DreamMilestone milestone,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(
+              bottom: 12,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(
+                    Icons.edit_outlined,
+                  ),
+                  title: const Text(
+                    'Edit milestone',
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _editMilestone(milestone);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline,
+                  ),
+                  title: const Text(
+                    'Delete milestone',
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _deleteMilestone(milestone);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.close),
+                  title: const Text('Cancel'),
+                  onTap: () {
+                    Navigator.pop(context);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
