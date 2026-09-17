@@ -5,6 +5,9 @@ import '../../app/theme/nila_spacing.dart';
 import '../../app/theme/nila_text_style.dart';
 import 'models/dream.dart';
 import 'services/dreams_service.dart';
+import 'services/dream_collaboration_service.dart';
+import '../social/models/nila_connection.dart';
+import '../social/services/nila_connection_service.dart';
 
 class DreamsScreen extends StatefulWidget {
   const DreamsScreen({super.key});
@@ -650,38 +653,211 @@ class _DreamFormDialogState extends State<_DreamFormDialog> {
   }
 }
 
-class _DreamDetailsScreen extends StatelessWidget {
+class _DreamDetailsScreen extends StatefulWidget {
   final Dream dream;
 
   const _DreamDetailsScreen({
     required this.dream,
   });
 
-  String _monthName(int month) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
+  @override
+  State<_DreamDetailsScreen> createState() => _DreamDetailsScreenState();
+}
 
-    if (month < 1 || month > 12) {
-      return 'Unknown';
+class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
+  final DreamService _dreamService = DreamService();
+  final NilaConnectionService _connectionService =
+      NilaConnectionService();
+  final DreamCollaborationService _collaborationService =
+      DreamCollaborationService();
+
+  late Dream _dream;
+  List<NilaConnection> _acceptedConnections = [];
+  bool _isLoadingConnections = true;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _dream = widget.dream;
+    _loadAcceptedConnections();
+  }
+
+  Future<void> _loadAcceptedConnections() async {
+    final connections = await _connectionService.getConnections();
+
+    if (!mounted) return;
+
+    setState(() {
+      _acceptedConnections = connections
+          .where(
+            (connection) =>
+                connection.status == NilaConnectionStatus.accepted,
+          )
+          .toList();
+
+      _isLoadingConnections = false;
+    });
+  }
+
+  String _otherUserId(NilaConnection connection) {
+    // The current local prototype does not yet have a fully
+    // account-aware Dream owner, so use the recipient as the
+    // collaborator identity for the local connection flow.
+    return connection.recipientUserId;
+  }
+
+  Future<void> _addCollaborator() async {
+    if (_isLoadingConnections) return;
+
+    final availableConnections = _acceptedConnections
+        .where(
+          (connection) =>
+              !_dream.collaboratorUserIds.contains(
+                _otherUserId(connection),
+              ),
+        )
+        .toList();
+
+    if (availableConnections.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No available connections to add.'),
+        ),
+      );
+      return;
     }
 
-    return months[month - 1];
+    final selectedConnection =
+        await showModalBottomSheet<NilaConnection>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Text(
+                  'Add collaborator',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              ...availableConnections.map(
+                (connection) {
+                  return ListTile(
+                    leading: const CircleAvatar(
+                      child: Icon(Icons.person_outline),
+                    ),
+                    title: Text(
+                      _otherUserId(connection),
+                    ),
+                    subtitle: const Text(
+                      'NILA connection',
+                    ),
+                    onTap: () {
+                      Navigator.pop(
+                        context,
+                        connection,
+                      );
+                    },
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (selectedConnection == null) return;
+
+    final collaboratorUserId =
+        _otherUserId(selectedConnection);
+
+    final updatedIds =
+        _collaborationService.addCollaborator(
+      dream: _dream,
+      collaboratorUserId: collaboratorUserId,
+    );
+
+    if (updatedIds.length ==
+        _dream.collaboratorUserIds.length) {
+      return;
+    }
+
+    final updatedDream = _dream.copyWith(
+      collaboratorUserIds: updatedIds,
+      modifiedAt: DateTime.now(),
+    );
+
+    // Persist the collaboration through DreamService.
+    await _dreamService.addCollaborator(
+      dreamId: _dream.id,
+      collaboratorUserId: collaboratorUserId,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _dream = updatedDream;
+    });
+  }
+
+  Future<void> _removeCollaborator(
+    String collaboratorUserId,
+  ) async {
+    final shouldRemove = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Remove collaborator?'),
+          content: Text(
+            'Remove $collaboratorUserId from this dream?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Remove'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldRemove != true) return;
+
+    await _dreamService.removeCollaborator(
+      dreamId: _dream.id,
+      collaboratorUserId: collaboratorUserId,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _dream = _dream.copyWith(
+        collaboratorUserIds: _collaborationService
+            .removeCollaborator(
+          dream: _dream,
+          collaboratorUserId: collaboratorUserId,
+        ),
+        modifiedAt: DateTime.now(),
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final dream = _dream;
+
     return Scaffold(
       backgroundColor: NilaColors.background,
       appBar: AppBar(
@@ -704,7 +880,6 @@ class _DreamDetailsScreen extends StatelessWidget {
             'Created ${_formatDate(dream.createdAt)}',
             style: NilaTextStyles.caption.copyWith(fontSize: 13),
           ),
-
           const SizedBox(height: 6),
           Text(
             'Target: ${_monthName(dream.targetMonth)} ${dream.targetYear}',
@@ -717,7 +892,6 @@ class _DreamDetailsScreen extends StatelessWidget {
               style: NilaTextStyles.caption.copyWith(fontSize: 13),
             ),
           ],
-
           if (dream.modifiedAt != dream.createdAt) ...[
             const SizedBox(height: 3),
             Text(
@@ -740,9 +914,91 @@ class _DreamDetailsScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 24),
+          _buildCollaboratorsSection(),
         ],
       ),
     );
+  }
+
+  Widget _buildCollaboratorsSection() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: NilaColors.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Collaborators',
+                  style: NilaTextStyles.sectionTitle,
+                ),
+              ),
+              IconButton(
+                onPressed: _addCollaborator,
+                tooltip: 'Add collaborator',
+                icon: const Icon(Icons.person_add_outlined),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (_dream.collaboratorUserIds.isEmpty)
+            const Text(
+              'No collaborators yet.',
+              style: NilaTextStyles.caption,
+            )
+          else
+            ..._dream.collaboratorUserIds.map(
+              (userId) {
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.person_outline),
+                  ),
+                  title: Text(userId),
+                  subtitle: const Text('NILA collaborator'),
+                  trailing: IconButton(
+                    onPressed: () =>
+                        _removeCollaborator(userId),
+                    tooltip: 'Remove collaborator',
+                    icon: const Icon(
+                      Icons.remove_circle_outline,
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _monthName(int month) {
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+
+    if (month < 1 || month > 12) {
+      return 'Unknown';
+    }
+
+    return months[month - 1];
   }
 
   String _formatDate(DateTime date) {

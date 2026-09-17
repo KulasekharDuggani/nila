@@ -111,4 +111,73 @@ class DreamService {
 
     await prefs.setStringList(_storageKey, rawDreams);
   }
+
+  Future<Dream> addCollaborator({
+    required String dreamId,
+    required String collaboratorUserId,
+  }) async {
+    final dreams = await getDreams();
+
+    final index = dreams.indexWhere(
+      (dream) => dream.id == dreamId,
+    );
+
+    if (index == -1) {
+      throw Exception('Dream not found');
+    }
+
+    final dream = dreams[index];
+
+    if (collaboratorUserId == dream.ownerUserId) {
+      return dream;
+    }
+
+    if (dream.collaboratorUserIds.contains(collaboratorUserId)) {
+      return dream;
+    }
+
+    final updatedDream = dream.copyWith(
+      collaboratorUserIds: [
+        ...dream.collaboratorUserIds,
+        collaboratorUserId,
+      ],
+      modifiedAt: DateTime.now(),
+    );
+
+    dreams[index] = updatedDream;
+
+    await _saveDreams(dreams);
+
+    return updatedDream;
+  }
+
+  Future<Dream> removeCollaborator({
+    required String dreamId,
+    required String collaboratorUserId,
+  }) async {
+    final dreams = await getDreams();
+
+    final index = dreams.indexWhere(
+      (dream) => dream.id == dreamId,
+    );
+
+    if (index == -1) {
+      throw Exception('Dream not found');
+    }
+
+    final dream = dreams[index];
+
+    final updatedDream = dream.copyWith(
+      collaboratorUserIds: dream.collaboratorUserIds
+          .where((id) => id != collaboratorUserId)
+          .toList(),
+      modifiedAt: DateTime.now(),
+    );
+
+    dreams[index] = updatedDream;
+
+    await _saveDreams(dreams);
+
+    return updatedDream;
+  }
 }
