@@ -25,6 +25,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
 
   List<Dream> _dreams = [];
   bool _isLoading = true;
+  bool _showCompletedDreams = false;
 
   @override
   void initState() {
@@ -200,23 +201,101 @@ class _DreamsScreenState extends State<DreamsScreen> {
   }
 
   Widget _buildBody() {
-    if (_dreams.isEmpty) {
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(10, 20, 10, 100),
-        children: [
-          _buildEmptyState(),
-        ],
-      );
-    }
+    final visibleDreams = _dreams.where((dream) {
+      return _showCompletedDreams
+          ? dream.isCompleted
+          : !dream.isCompleted;
+    }).toList();
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 100),
       children: [
         _buildIntro(),
+
+        const SizedBox(height: NilaSpacing.md),
+
+        // Active / Completed switch
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: NilaColors.surface,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _showCompletedDreams = false;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: !_showCompletedDreams
+                          ? NilaColors.primaryBlue
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'Active',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: !_showCompletedDreams
+                            ? NilaColors.textPrimary
+                            : NilaColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _showCompletedDreams = true;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _showCompletedDreams
+                          ? NilaColors.primaryBlue
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'Completed',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: _showCompletedDreams
+                            ? NilaColors.textPrimary
+                            : NilaColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
         const SizedBox(height: NilaSpacing.lg),
-        ..._dreams.map(_buildDreamTile),
+
+        if (visibleDreams.isEmpty)
+          _showCompletedDreams
+              ? _buildArchiveEmptyState()
+              : _buildEmptyState()
+        else
+          ...visibleDreams.map(_buildDreamTile),
       ],
     );
   }
@@ -310,6 +389,50 @@ class _DreamsScreenState extends State<DreamsScreen> {
         ),
         onTap: () => _openDream(dream),
         onLongPress: () => _showDreamActions(dream),
+      ),
+    );
+  }
+
+  Widget _buildArchiveEmptyState() {
+    return Container(
+      margin: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: NilaColors.surface,
+        borderRadius: BorderRadius.circular(
+          NilaSpacing.cardRadius,
+        ),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            _showCompletedDreams
+                ? Icons.emoji_events_outlined
+                : Icons.auto_awesome_outlined,
+            size: 42,
+            color: NilaColors.textMuted,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _showCompletedDreams
+                ? 'No completed dreams yet'
+                : 'No active dreams',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: NilaColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _showCompletedDreams
+                ? 'Dreams you complete will appear here.'
+                : 'Create a dream and start your journey.',
+            textAlign: TextAlign.center,
+            style: NilaTextStyles.caption,
+          ),
+        ],
       ),
     );
   }
