@@ -12,6 +12,8 @@ import '../social/services/nila_discovery_service.dart';
 import '../social/models/nila_discovery_user.dart';
 import 'models/dream_milestone.dart';
 import 'services/dream_milestone_service.dart';
+import 'models/dream_progress_note.dart';
+import 'services/dream_progress_note_service.dart';
 
 class DreamsScreen extends StatefulWidget {
   const DreamsScreen({super.key});
@@ -171,6 +173,8 @@ class _DreamsScreenState extends State<DreamsScreen> {
 
     await _loadDreams();
   }
+
+  
 
   @override
   Widget build(BuildContext context) {
@@ -801,19 +805,30 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
       NilaConnectionService();
   final DreamCollaborationService _collaborationService =
       DreamCollaborationService();
-
   final NilaDiscoveryService _discoveryService =
       NilaDiscoveryService();
 
-  Map<String, NilaDiscoveryUser> _collaboratorProfiles = {};
-
   final DreamMilestoneService _milestoneService =
       DreamMilestoneService();
+  
+  final DreamProgressNoteService _progressNoteService =
+      DreamProgressNoteService();
+
+  List<DreamProgressNote> _progressNotes = [];
+  bool _isLoadingProgressNotes = true;
+
+  
+    
+
+  Map<String, NilaDiscoveryUser> _collaboratorProfiles = {};
 
   List<DreamMilestone> _milestones = [];
   bool _isLoadingMilestones = true;
 
+  
+
   late Dream _dream;
+
   List<NilaConnection> _acceptedConnections = [];
   bool _isLoadingConnections = true;
 
@@ -825,6 +840,20 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
     _loadAcceptedConnections();
     _loadCollaboratorProfiles();
     _loadMilestones();
+    _loadProgressNotes();
+  }
+
+  Future<void> _loadProgressNotes() async {
+    final notes = await _progressNoteService.getNotesForDream(
+      _dream.id,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _progressNotes = notes;
+      _isLoadingProgressNotes = false;
+    });
   }
 
   Future<void> _reopenDream() async {
@@ -1593,6 +1622,210 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
     });
   }
 
+
+  Future<void> _addProgressNote() async {
+    final controller = TextEditingController();
+
+    final text = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Add Progress Note'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLines: 4,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              hintText: 'What progress did you make?',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final value = controller.text.trim();
+
+                if (value.isEmpty) return;
+
+                Navigator.of(dialogContext).pop(value);
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        );
+      },
+    );
+
+    // Let the dialog finish leaving the widget tree before
+    // disposing the controller.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.dispose();
+    });
+
+    if (text == null || text.trim().isEmpty) return;
+
+    try {
+      await _progressNoteService.addNote(
+        dreamId: _dream.id,
+        text: text,
+      );
+
+      await _loadProgressNotes();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Progress note added'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not add progress note: $error',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _editProgressNote(
+    DreamProgressNote note,
+  ) async {
+    final controller = TextEditingController(
+      text: note.text,
+    );
+
+    final text = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Edit Progress Note'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLines: 4,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              hintText: 'Update your progress note',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final value = controller.text.trim();
+
+                if (value.isEmpty) return;
+
+                Navigator.of(dialogContext).pop(value);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+
+    // Dispose after the dialog has completely left the tree.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.dispose();
+    });
+
+    if (text == null || text.trim().isEmpty) return;
+
+    try {
+      await _progressNoteService.updateNote(
+        noteId: note.id,
+        text: text,
+      );
+
+      await _loadProgressNotes();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Progress note updated'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not update progress note: $error',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteProgressNote(
+    DreamProgressNote note,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Delete Progress Note?'),
+          content: const Text(
+            'This progress note will be permanently deleted.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete != true) return;
+
+    try {
+      await _progressNoteService.deleteNote(note.id);
+
+      await _loadProgressNotes();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Progress note deleted')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not delete progress note: $error'),
+        ),
+      );
+    }
+  }
+
   @override
     Widget build(BuildContext context) {
       final dream = _dream;
@@ -1672,6 +1905,7 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
             const SizedBox(height: 24),
             _buildMilestonesSection(),
             _buildProgressHistorySection(),
+            _buildProgressNotesSection(),
             const SizedBox(height: 24),
             _buildCollaboratorsSection(),
           ],
@@ -1817,5 +2051,173 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
     final year = local.year;
 
     return '$day/$month/$year';
+  }
+
+  Widget _buildProgressNotesSection() {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: NilaColors.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.edit_note,
+                color: NilaColors.primaryBlue,
+                size: 24,
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Progress Notes',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: NilaColors.textPrimary,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: _addProgressNote,
+                tooltip: 'Add progress note',
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Record the progress you make along the way.',
+            style: NilaTextStyles.caption,
+          ),
+          const SizedBox(height: 16),
+          if (_isLoadingProgressNotes)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          else if (_progressNotes.isEmpty)
+            _buildProgressNotesEmptyState()
+          else
+            ..._progressNotes.map(_buildProgressNoteTile),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProgressNotesEmptyState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 20,
+      ),
+      decoration: BoxDecoration(
+        color: NilaColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.auto_stories_outlined,
+            size: 32,
+            color: NilaColors.textMuted,
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'No progress notes yet',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: NilaColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Add a note whenever you make meaningful progress.',
+            textAlign: TextAlign.center,
+            style: NilaTextStyles.caption,
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _addProgressNote,
+            icon: const Icon(Icons.add),
+            label: const Text('Add Note'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProgressNoteTile(
+    DreamProgressNote note,
+  ) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: NilaColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(
+              Icons.circle,
+              size: 8,
+              color: NilaColors.primaryBlue,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  note.text,
+                  style: NilaTextStyles.body.copyWith(
+                    color: NilaColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _formatMilestoneDate(note.createdAt),
+                  style: NilaTextStyles.caption,
+                ),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'edit') {
+                _editProgressNote(note);
+              } else if (value == 'delete') {
+                _deleteProgressNote(note);
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'edit',
+                child: Text('Edit'),
+              ),
+              PopupMenuItem(
+                value: 'delete',
+                child: Text('Delete'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
