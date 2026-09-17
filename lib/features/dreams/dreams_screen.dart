@@ -8,6 +8,8 @@ import 'services/dreams_service.dart';
 import 'services/dream_collaboration_service.dart';
 import '../social/models/nila_connection.dart';
 import '../social/services/nila_connection_service.dart';
+import '../social/services/nila_discovery_service.dart';
+import '../social/models/nila_discovery_user.dart';
 
 class DreamsScreen extends StatefulWidget {
   const DreamsScreen({super.key});
@@ -671,6 +673,11 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
   final DreamCollaborationService _collaborationService =
       DreamCollaborationService();
 
+  final NilaDiscoveryService _discoveryService =
+      NilaDiscoveryService();
+
+  Map<String, NilaDiscoveryUser> _collaboratorProfiles = {};
+
   late Dream _dream;
   List<NilaConnection> _acceptedConnections = [];
   bool _isLoadingConnections = true;
@@ -681,6 +688,25 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
 
     _dream = widget.dream;
     _loadAcceptedConnections();
+    _loadCollaboratorProfiles();
+  }
+
+  Future<void> _loadCollaboratorProfiles() async {
+    final profiles = <String, NilaDiscoveryUser>{};
+
+    for (final userId in _dream.collaboratorUserIds) {
+      final profile = await _discoveryService.getUserById(userId);
+
+      if (profile != null) {
+        profiles[userId] = profile;
+      }
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _collaboratorProfiles = profiles;
+    });
   }
 
   Future<void> _loadAcceptedConnections() async {
@@ -749,15 +775,20 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
               ),
               ...availableConnections.map(
                 (connection) {
+                  final userId = _otherUserId(connection);
+                  final profile = _collaboratorProfiles[userId];
+
                   return ListTile(
                     leading: const CircleAvatar(
                       child: Icon(Icons.person_outline),
                     ),
                     title: Text(
-                      _otherUserId(connection),
+                      profile?.displayName ?? userId,
                     ),
-                    subtitle: const Text(
-                      'NILA connection',
+                    subtitle: Text(
+                      profile != null
+                          ? '@${profile.username}'
+                          : 'NILA connection',
                     ),
                     onTap: () {
                       Navigator.pop(
@@ -955,16 +986,23 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
           else
             ..._dream.collaboratorUserIds.map(
               (userId) {
+                final profile = _collaboratorProfiles[userId];
+
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const CircleAvatar(
                     child: Icon(Icons.person_outline),
                   ),
-                  title: Text(userId),
-                  subtitle: const Text('NILA collaborator'),
+                  title: Text(
+                    profile?.displayName ?? userId,
+                  ),
+                  subtitle: Text(
+                    profile != null
+                        ? '@${profile.username}'
+                        : 'NILA collaborator',
+                  ),
                   trailing: IconButton(
-                    onPressed: () =>
-                        _removeCollaborator(userId),
+                    onPressed: () => _removeCollaborator(userId),
                     tooltip: 'Remove collaborator',
                     icon: const Icon(
                       Icons.remove_circle_outline,
