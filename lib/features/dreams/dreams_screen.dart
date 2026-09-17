@@ -160,12 +160,16 @@ class _DreamsScreenState extends State<DreamsScreen> {
     );
   }
 
-  void _openDream(Dream dream) {
-    Navigator.of(context).push(
+  Future<void> _openDream(Dream dream) async {
+    await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => _DreamDetailsScreen(dream: dream),
       ),
     );
+
+    if (!mounted) return;
+
+    await _loadDreams();
   }
 
   @override
@@ -821,6 +825,67 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
     _loadAcceptedConnections();
     _loadCollaboratorProfiles();
     _loadMilestones();
+  }
+
+  Future<void> _reopenDream() async {
+    final shouldReopen = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Reopen Dream?'),
+          content: const Text(
+            'This Dream will move back to Active Dreams '
+            'so you can continue working on it.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(context, true);
+              },
+              child: const Text('Reopen'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldReopen != true) return;
+
+    try {
+      final updatedDream =
+          await _dreamService.updateCompletionStatus(
+        dreamId: _dream.id,
+        isCompleted: false,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _dream = updatedDream;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Dream reopened'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not reopen dream: $error',
+          ),
+        ),
+      );
+    }
   }
 
   Widget _buildCompletionCard() {
@@ -1535,10 +1600,20 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
       return Scaffold(
         backgroundColor: NilaColors.background,
         appBar: AppBar(
-          title: const Text('Dream'),
-          backgroundColor: NilaColors.background,
-          elevation: 0,
-        ),
+        title: const Text('Dream'),
+        backgroundColor: NilaColors.background,
+        elevation: 0,
+        actions: [
+          if (dream.isCompleted)
+            IconButton(
+              onPressed: _reopenDream,
+              tooltip: 'Reopen dream',
+              icon: const Icon(
+                Icons.restart_alt,
+              ),
+            ),
+        ],
+      ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
           children: [
