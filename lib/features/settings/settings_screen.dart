@@ -1,23 +1,38 @@
 import 'package:flutter/material.dart';
 
-import '../../app/theme/nila_colors.dart';
 import '../../app/theme/nila_spacing.dart';
-import '../../app/theme/nila_text_style.dart';
+import '../../core/security/biometric_account_service.dart';
+import '../../core/security/nila_auth_service.dart';
+import '../../core/security/nila_profile_service.dart';
+import '../dreams/dreams_screen.dart';
+import '../messaging/scheduled_messages_screen.dart';
 import '../onboarding/state/onboarding_controller.dart';
+import '../profile/user_profile_screen.dart';
+import '../profile/widgets/avatar_action_sheet.dart';
+import '../reminders/reminders_screen.dart';
 import 'assistant_identity_settings_screen.dart';
-import 'settings_placeholder_screen.dart';
+import 'biometric_settings_screen.dart';
+import 'settings_detail_screen.dart';
+import 'services/nila_profile_preferences_service.dart';
+import 'widgets/nila_profile_card.dart';
 import 'widgets/settings_section.dart';
 import 'widgets/settings_tile.dart';
+import '../security/memories/memories_screen.dart';
+import '../social/nila_account_screen.dart';
+import '../social/nila_privacy_settings_screen.dart';
+import '../social/nila_connections_screen.dart';
+import '../social/nila_referral_screen.dart';
+import '../social/services/nila_identity_service.dart';
+import '../social/services/nila_username_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   final OnboardingController controller;
   final VoidCallback? onSettingsChanged;
-  
 
   const SettingsScreen({
     super.key,
     required this.controller,
-    this.onSettingsChanged
+    this.onSettingsChanged,
   });
 
   @override
@@ -25,6 +40,94 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  final NilaIdentityService _identityService = NilaIdentityService();
+  final NilaUsernameService _usernameService = NilaUsernameService();
+  final NilaProfilePreferencesService _prefsService =
+      NilaProfilePreferencesService.instance;
+
+  String? _nilaId;
+  String? _username;
+  bool _biometricLinkedToMe = false;
+  NilaProfilePreferences _profilePrefs = const NilaProfilePreferences();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfileSummary();
+  }
+
+  String get _profileScopeKey =>
+      NilaAuthService.instance.currentUser?.id ?? 'local_user';
+
+  Future<void> _loadProfileSummary() async {
+    final user = NilaAuthService.instance.currentUser;
+    String? nilaId = await _identityService.getOrCreateNilaId();
+    String? username = await _usernameService.getUsername();
+
+    if (user != null) {
+      try {
+        final cloudProfile =
+            await NilaProfileService.instance.getCurrentProfile();
+        if (cloudProfile != null) {
+          final cloudNilaId = cloudProfile['nila_id'] as String?;
+          final cloudUsername = cloudProfile['username'] as String?;
+          if (cloudNilaId != null && cloudNilaId.trim().isNotEmpty) {
+            nilaId = cloudNilaId.trim();
+          }
+          if (cloudUsername != null && cloudUsername.trim().isNotEmpty) {
+            username = cloudUsername.trim();
+          }
+        }
+      } catch (_) {
+        // Keep local values if offline or cloud profile is unavailable.
+      }
+    }
+
+    final prefs = await _prefsService.load(_profileScopeKey);
+    final biometricLinked = user != null
+        ? await BiometricAccountService.instance.isLinkedToUser(user.id)
+        : false;
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _nilaId = nilaId;
+      _username = username;
+      _profilePrefs = prefs;
+      _biometricLinkedToMe = biometricLinked;
+    });
+  }
+
+  Future<void> _openAvatarSheet() async {
+    await showNilaAvatarActionsSheet(
+      context: context,
+      preferences: _profilePrefs,
+      onImageSaved: (dataUri) async {
+        await _prefsService.saveAvatarUrl(_profileScopeKey, dataUri);
+        await _loadProfileSummary();
+        widget.onSettingsChanged?.call();
+      },
+      onImageRemoved: () async {
+        await _prefsService.saveAvatarUrl(_profileScopeKey, null);
+        await _loadProfileSummary();
+        widget.onSettingsChanged?.call();
+      },
+    );
+  }
+
+  Future<void> _openUserProfile() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UserProfileScreen(controller: widget.controller),
+      ),
+    );
+    await _loadProfileSummary();
+    widget.onSettingsChanged?.call();
+  }
+
   Future<void> _openIdentity() async {
     final changed = await Navigator.push<bool>(
       context,
@@ -41,19 +144,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  void _openPlaceholder({
-    required String title,
-    required String description,
-    required IconData icon,
-  }) {
-    Navigator.push(
+  Future<void> _openAccount() async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => SettingsPlaceholderScreen(
-          title: title,
-          description: description,
-          icon: icon,
-        ),
+        builder: (_) => const NilaAccountScreen(),
+      ),
+    );
+    await _loadProfileSummary();
+  }
+
+  Future<void> _openBiometrics() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const BiometricSettingsScreen(),
+      ),
+    );
+    await _loadProfileSummary();
+  }
+
+  Future<void> _openDetail(SettingsDetail detail) {
+    return Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsDetailScreen(detail: detail),
       ),
     );
   }
@@ -63,77 +178,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final name = widget.controller.data.identity.name.trim();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        NilaSpacing.md,
-        NilaSpacing.md,
-        NilaSpacing.md,
-        100,
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.only(
+        top: NilaSpacing.sm,
+        bottom: NilaSpacing.xs,
       ),
       children: [
-        // Header
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                NilaColors.primaryBlue.withValues(alpha: 0.18),
-                NilaColors.surface,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: NilaColors.primaryBlue.withValues(alpha: 0.18),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: NilaColors.primaryBlue,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: const Icon(
-                  Icons.settings_rounded,
-                  color: Colors.white,
-                  size: 29,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Settings',
-                      style: NilaTextStyles.appTitle.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      name.isEmpty
-                          ? 'Customize your NILA experience'
-                          : 'Customize how $name works for you',
-                      style: NilaTextStyles.caption.copyWith(
-                        color: NilaColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        NilaProfileCard(
+          username: _username,
+          nilaId: _nilaId,
+          preferences: _profilePrefs,
+          onAvatarTap: _openAvatarSheet,
+          onCardTap: _openUserProfile,
         ),
 
-        const SizedBox(height: NilaSpacing.lg),
-
-        // Assistant
+        // Most frequently accessed: Assistant & AI
         SettingsSection(
-          title: 'ASSISTANT',
+          title: 'ASSISTANT & AI',
           children: [
             SettingsTile(
               icon: Icons.badge_outlined,
@@ -147,32 +208,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: Icons.record_voice_over_outlined,
               title: 'Voice',
               subtitle: 'Voice, language and speaking preferences',
-              onTap: () {
-                _openPlaceholder(
-                  title: 'Voice',
-                  description:
-                      'Voice controls will be built here, including language, speech rate and voice preferences.',
-                  icon: Icons.record_voice_over_outlined,
-                );
-              },
+              onTap: () => _openDetail(SettingsDetail.voice),
+            ),
+            SettingsTile(
+              icon: Icons.auto_awesome_outlined,
+              title: 'AI Assistant',
+              subtitle: 'AI behaviour and integration',
+              onTap: () => _openDetail(SettingsDetail.aiAssistant),
+            ),
+            SettingsTile(
+              icon: Icons.tune_outlined,
+              title: 'AI Preferences',
+              subtitle: 'Control how AI responds',
+              onTap: () => _openDetail(SettingsDetail.aiPreferences),
+            ),
+            SettingsTile(
+              icon: Icons.analytics_outlined,
+              title: 'AI Usage',
+              subtitle: 'AI usage information',
+              onTap: () => _openDetail(SettingsDetail.aiUsage),
             ),
           ],
         ),
 
-        // Personal
+        // Daily personal tools
         SettingsSection(
-          title: 'PERSONAL',
+          title: 'YOUR SPACE',
           children: [
             SettingsTile(
               icon: Icons.memory_outlined,
               title: 'Memory',
               subtitle: 'Personal memories and conversation history',
-              onTap: () {
-                _openPlaceholder(
-                  title: 'Memory',
-                  description:
-                      'Memory management will be built here.',
-                  icon: Icons.memory_outlined,
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const MemoriesScreen(),
+                  ),
                 );
               },
             ),
@@ -180,166 +252,128 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: Icons.nights_stay_outlined,
               title: 'Dreams',
               subtitle: 'Dream diary and dream preferences',
-              onTap: () {
-                _openPlaceholder(
-                  title: 'Dreams',
-                  description:
-                      'Dream features and preferences will be built here.',
-                  icon: Icons.nights_stay_outlined,
-                );
-              },
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const DreamsScreen()),
+              ),
             ),
             SettingsTile(
               icon: Icons.alarm_outlined,
               title: 'Reminders & Utilities',
               subtitle: 'Reminders and everyday utilities',
               onTap: () {
-                _openPlaceholder(
-                  title: 'Reminders & Utilities',
-                  description:
-                      'Reminders and utility preferences will be built here.',
-                  icon: Icons.alarm_outlined,
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const RemindersScreen(),
+                  ),
                 );
               },
             ),
           ],
         ),
 
-        // Communication
+        // Social & Communication
         SettingsSection(
-          title: 'COMMUNICATION',
+          title: 'SOCIAL & COMMUNICATION',
           children: [
+            SettingsTile(
+              icon: Icons.people_outline,
+              title: 'Connections',
+              subtitle: 'Manage your NILA connections',
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const NilaConnectionsScreen(),
+                  ),
+                );
+              },
+            ),
             SettingsTile(
               icon: Icons.schedule_send_outlined,
               title: 'Messaging',
-              subtitle: 'Message delay sender and messaging tools',
+              subtitle: 'Schedule messages and linked apps',
               onTap: () {
-                _openPlaceholder(
-                  title: 'Messaging',
-                  description:
-                      'Message delay sender and messaging features will be built here.',
-                  icon: Icons.schedule_send_outlined,
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ScheduledMessagesScreen(),
+                  ),
+                );
+              },
+            ),
+            SettingsTile(
+              icon: Icons.qr_code_2_outlined,
+              title: 'Referral & Invite',
+              subtitle: 'Share your NILA referral code and QR',
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const NilaReferralScreen(),
+                  ),
                 );
               },
             ),
           ],
         ),
 
-        // Privacy
+        // Account, Security & Privacy
         SettingsSection(
-          title: 'PRIVACY & SECURITY',
+          title: 'ACCOUNT & SECURITY',
           children: [
+            SettingsTile(
+              icon: Icons.fingerprint,
+              title: 'Biometric Login',
+              subtitle: _biometricLinkedToMe
+                  ? 'Linked to your account on this device'
+                  : 'Link fingerprint login to this account',
+              onTap: _openBiometrics,
+            ),
+            SettingsTile(
+              icon: Icons.account_circle_outlined,
+              title: 'NILA Account',
+              subtitle: 'Your NILA ID, username and account management',
+              onTap: _openAccount,
+            ),
+            SettingsTile(
+              icon: Icons.security_outlined,
+              title: 'Privacy & Security',
+              subtitle: 'Control your privacy and account visibility',
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const NilaPrivacySettingsScreen(),
+                  ),
+                );
+              },
+            ),
             SettingsTile(
               icon: Icons.location_on_outlined,
               title: 'Location',
               subtitle: 'Location access and live location',
-              onTap: () {
-                _openPlaceholder(
-                  title: 'Location',
-                  description:
-                      'Location permissions and live location features will be built here.',
-                  icon: Icons.location_on_outlined,
-                );
-              },
-            ),
-            SettingsTile(
-              icon: Icons.shield_outlined,
-              title: 'Privacy & Security',
-              subtitle: 'App protection and data controls',
-              onTap: () {
-                _openPlaceholder(
-                  title: 'Privacy & Security',
-                  description:
-                      'Privacy, security and data controls will be built here.',
-                  icon: Icons.shield_outlined,
-                );
-              },
+              onTap: () => _openDetail(SettingsDetail.location),
             ),
           ],
         ),
 
-        // AI
+        // Low-frequency app preferences
         SettingsSection(
-          title: 'AI',
-          children: [
-            SettingsTile(
-              icon: Icons.auto_awesome_outlined,
-              title: 'AI Assistant',
-              subtitle: 'AI behaviour and integration',
-              onTap: () {
-                _openPlaceholder(
-                  title: 'AI Assistant',
-                  description:
-                      'AI integration preferences will be built here.',
-                  icon: Icons.auto_awesome_outlined,
-                );
-              },
-            ),
-            SettingsTile(
-              icon: Icons.tune_outlined,
-              title: 'AI Preferences',
-              subtitle: 'Control how AI responds',
-              onTap: () {
-                _openPlaceholder(
-                  title: 'AI Preferences',
-                  description:
-                      'AI response preferences will be built here.',
-                  icon: Icons.tune_outlined,
-                );
-              },
-            ),
-            SettingsTile(
-              icon: Icons.analytics_outlined,
-              title: 'AI Usage',
-              subtitle: 'AI usage information',
-              onTap: () {
-                _openPlaceholder(
-                  title: 'AI Usage',
-                  description:
-                      'AI usage information will be built here.',
-                  icon: Icons.analytics_outlined,
-                );
-              },
-            ),
-          ],
-        ),
-
-        // Appearance
-        SettingsSection(
-          title: 'APPEARANCE',
+          title: 'APP & APPEARANCE',
           children: [
             SettingsTile(
               icon: Icons.palette_outlined,
               title: 'Appearance',
               subtitle: 'Theme and interface preferences',
-              onTap: () {
-                _openPlaceholder(
-                  title: 'Appearance',
-                  description:
-                      'Theme and interface customization will be built here.',
-                  icon: Icons.palette_outlined,
-                );
-              },
+              onTap: () => _openDetail(SettingsDetail.appearance),
             ),
-          ],
-        ),
-
-        // NILA
-        SettingsSection(
-          title: 'NILA',
-          children: [
             SettingsTile(
               icon: Icons.info_outline_rounded,
               title: 'About NILA',
               subtitle: 'Version, information and help',
-              onTap: () {
-                _openPlaceholder(
-                  title: 'About NILA',
-                  description:
-                      'NILA information, version details and help will be built here.',
-                  icon: Icons.info_outline_rounded,
-                );
-              },
+              onTap: () => _openDetail(SettingsDetail.about),
             ),
           ],
         ),

@@ -59,14 +59,14 @@ class _PersonalityScreenState extends State<PersonalityScreen> {
             children: [
               const SizedBox(height: NilaSpacing.lg),
 
-              const Text(
+               Text(
                 'How would you like\nme to feel?',
                 style: NilaTextStyles.greeting,
               ),
 
               const SizedBox(height: NilaSpacing.md),
 
-              const Text(
+               Text(
                 'Choose the style that feels most comfortable '
                 'for you. You can change this anytime later.',
                 style: NilaTextStyles.body,
@@ -129,7 +129,7 @@ class _PersonalityScreenState extends State<PersonalityScreen> {
                     ),
                     elevation: 0,
                   ),
-                  child: const Text(
+                  child:  Text(
                     'Continue',
                     style: NilaTextStyles.button,
                   ),
@@ -195,7 +195,7 @@ class _PersonalityOption extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? const Center(
+                  ?  Center(
                       child: Icon(
                         Icons.circle,
                         size: 10,

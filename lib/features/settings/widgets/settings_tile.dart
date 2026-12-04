@@ -57,11 +57,7 @@ class SettingsTile extends StatelessWidget {
                 ),
               ),
             ),
-      trailing: trailing ??
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: NilaColors.textSecondary,
-          ),
+      trailing: trailing,
       onTap: onTap,
     );
   }

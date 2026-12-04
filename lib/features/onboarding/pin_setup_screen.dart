@@ -6,6 +6,8 @@ import '../../app/theme/nila_text_style.dart';
 import '../../core/security/secure_storage_service.dart';
 import '../home/nila_home_screen.dart';
 import 'state/onboarding_controller.dart';
+import '../../core/security/nila_auth_service.dart';
+import '../../core/security/nila_profile_service.dart';
 
 class PinSetupScreen extends StatefulWidget {
   final OnboardingController controller;
@@ -22,6 +24,9 @@ class PinSetupScreen extends StatefulWidget {
 class _PinSetupScreenState extends State<PinSetupScreen> {
   final SecureStorageService secureStorage =
       SecureStorageService();
+  
+  final NilaProfileService profileService =
+      NilaProfileService.instance;
 
   final TextEditingController pinController =
       TextEditingController();
@@ -80,6 +85,10 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
             widget.controller.data.identity.personality,
       );
 
+      if (NilaAuthService.instance.isSignedIn) {
+        await profileService.createProfile();
+      }
+
       debugPrint('PIN saved securely.');
       debugPrint(
         'Assistant configuration saved securely.',
@@ -135,7 +144,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                 height: NilaSpacing.lg,
               ),
 
-              const Text(
+               Text(
                 'Create your\nNILA PIN.',
                 style: NilaTextStyles.greeting,
               ),
@@ -144,7 +153,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                 height: NilaSpacing.md,
               ),
 
-              const Text(
+               Text(
                 'This PIN will be used as your private '
                 'fallback when unlocking NILA.',
                 style: NilaTextStyles.body,
@@ -160,14 +169,14 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                     TextInputType.number,
                 obscureText: obscurePin,
                 maxLength: 4,
-                style: const TextStyle(
+                style:  TextStyle(
                   color: NilaColors.textPrimary,
                   fontSize: 20,
                   letterSpacing: 8,
                 ),
                 decoration: InputDecoration(
                   labelText: 'Create PIN',
-                  labelStyle: const TextStyle(
+                  labelStyle:  TextStyle(
                     color:
                         NilaColors.textSecondary,
                   ),
@@ -205,7 +214,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                       NilaSpacing.inputRadius,
                     ),
                     borderSide:
-                        const BorderSide(
+                         BorderSide(
                       color:
                           NilaColors.primaryBlue,
                     ),
@@ -225,14 +234,14 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                 obscureText:
                     obscureConfirmPin,
                 maxLength: 4,
-                style: const TextStyle(
+                style:  TextStyle(
                   color: NilaColors.textPrimary,
                   fontSize: 20,
                   letterSpacing: 8,
                 ),
                 decoration: InputDecoration(
                   labelText: 'Confirm PIN',
-                  labelStyle: const TextStyle(
+                  labelStyle:  TextStyle(
                     color:
                         NilaColors.textSecondary,
                   ),
@@ -270,7 +279,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                       NilaSpacing.inputRadius,
                     ),
                     borderSide:
-                        const BorderSide(
+                         BorderSide(
                       color:
                           NilaColors.primaryBlue,
                     ),
@@ -309,7 +318,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                     NilaSpacing.cardRadius,
                   ),
                 ),
-                child: const Row(
+                child:  Row(
                   children: [
                     Icon(
                       Icons.security_outlined,
@@ -365,7 +374,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                             strokeWidth: 2,
                           ),
                         )
-                      : const Text(
+                      :  Text(
                           'Continue',
                           style:
                               NilaTextStyles.button,

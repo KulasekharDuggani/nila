@@ -75,7 +75,7 @@ class _NilaPrivacySettingsScreenState
                 100,
               ),
               children: [
-                const Text(
+                 Text(
                   'Control who can find and connect with you.',
                   style: NilaTextStyles.body,
                 ),
@@ -158,7 +158,7 @@ class _NilaPrivacySettingsScreenState
                     crossAxisAlignment:
                         CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                       Icon(
                         Icons.shield_outlined,
                         color: NilaColors.safetyGreen,
                       ),
@@ -170,7 +170,7 @@ class _NilaPrivacySettingsScreenState
                           crossAxisAlignment:
                               CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                             Text(
                               'Protected Account',
                               style:
                                   NilaTextStyles.sectionTitle,

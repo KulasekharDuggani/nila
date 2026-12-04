@@ -113,7 +113,7 @@ class _NilaUserDiscoveryScreenState
           100,
         ),
         children: [
-          const Text(
+           Text(
             'Find someone on NILA using their username or NILA ID.',
             style: NilaTextStyles.body,
           ),
@@ -330,7 +330,7 @@ class _UserResultCardState
               borderRadius:
                   BorderRadius.circular(24),
             ),
-            child: const Icon(
+            child:  Icon(
               Icons.person_outline,
               color: NilaColors.blueSoft,
             ),
@@ -387,7 +387,7 @@ class _UserResultCardState
           else if (
               _status ==
                   NilaConnectionStatus.accepted)
-            const Text(
+             Text(
               'Connected',
               style: NilaTextStyles.caption,
             )
@@ -403,7 +403,7 @@ class _UserResultCardState
           else if (
               _status ==
                   NilaConnectionStatus.blocked)
-            const Text(
+             Text(
               'Blocked',
               style: NilaTextStyles.caption,
             )
@@ -438,7 +438,7 @@ class _DiscoveryEmptyState
       ),
       child: Column(
         children: [
-          const Icon(
+           Icon(
             Icons.person_search_outlined,
             size: 42,
             color: NilaColors.textMuted,
@@ -448,7 +448,7 @@ class _DiscoveryEmptyState
             height: NilaSpacing.md,
           ),
 
-          const Text(
+           Text(
             'Search for a NILA user',
             textAlign: TextAlign.center,
             style:
@@ -459,7 +459,7 @@ class _DiscoveryEmptyState
             height: NilaSpacing.sm,
           ),
 
-          const Text(
+           Text(
             'Enter a username or NILA ID to find someone.',
             textAlign: TextAlign.center,
             style: NilaTextStyles.caption,

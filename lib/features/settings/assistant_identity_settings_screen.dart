@@ -269,7 +269,7 @@ class _AssistantIdentitySettingsScreenState
                               NilaTextStyles.sectionTitle,
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                         Text(
                           'Your NILA assistant identity',
                           style:
                               NilaTextStyles.caption,
@@ -285,7 +285,7 @@ class _AssistantIdentitySettingsScreenState
               height: NilaSpacing.lg,
             ),
 
-            const Text(
+             Text(
               'IDENTITY',
               style: NilaTextStyles.caption,
             ),
@@ -429,7 +429,7 @@ class _AssistantIdentitySettingsScreenState
                 crossAxisAlignment:
                     CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                   Icon(
                     Icons.info_outline_rounded,
                     color: NilaColors.primaryBlue,
                   ),

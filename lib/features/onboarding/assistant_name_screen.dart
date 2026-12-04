@@ -44,14 +44,14 @@ class _AssistantNameScreenState extends State<AssistantNameScreen> {
             children: [
               const SizedBox(height: NilaSpacing.lg),
 
-              const Text(
+               Text(
                 'What would you like\nto call me?',
                 style: NilaTextStyles.greeting,
               ),
 
               const SizedBox(height: NilaSpacing.md),
 
-              const Text(
+               Text(
                 'NILA is my default name. You can keep it '
                 'or choose a name that feels more personal to you.',
                 style: NilaTextStyles.body,
@@ -92,12 +92,12 @@ class _AssistantNameScreenState extends State<AssistantNameScreen> {
                   controller: nameController,
                   autofocus: true,
                   textCapitalization: TextCapitalization.words,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     color: NilaColors.textPrimary,
                   ),
                   decoration: InputDecoration(
                     hintText: 'Enter a name',
-                    hintStyle: const TextStyle(
+                    hintStyle:  TextStyle(
                       color: NilaColors.textMuted,
                     ),
                     filled: true,
@@ -112,7 +112,7 @@ class _AssistantNameScreenState extends State<AssistantNameScreen> {
                       borderRadius: BorderRadius.circular(
                         NilaSpacing.inputRadius,
                       ),
-                      borderSide: const BorderSide(
+                      borderSide:  BorderSide(
                         color: NilaColors.primaryBlue,
                       ),
                     ),
@@ -155,7 +155,7 @@ class _AssistantNameScreenState extends State<AssistantNameScreen> {
                     ),
                     elevation: 0,
                   ),
-                  child: const Text(
+                  child:  Text(
                     'Continue',
                     style: NilaTextStyles.button,
                   ),
@@ -221,7 +221,7 @@ class _NameOption extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? const Center(
+                  ?  Center(
                       child: Icon(
                         Icons.circle,
                         size: 10,

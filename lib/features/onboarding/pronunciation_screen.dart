@@ -37,10 +37,10 @@ class _PronunciationScreenState extends State<PronunciationScreen> {
   Future<void> _initializeTts() async {
   await flutterTts.awaitSpeakCompletion(true);
 
-  final result = await flutterTts.isLanguageAvailable('en-US');
+  final result = await flutterTts.isLanguageAvailable('en-IN');
 
   if (result == 1 || result == true) {
-    await flutterTts.setLanguage('en-US');
+    await flutterTts.setLanguage('en-IN');
     await flutterTts.setSpeechRate(0.45);
     await flutterTts.setPitch(1.0);
 
@@ -75,14 +75,14 @@ class _PronunciationScreenState extends State<PronunciationScreen> {
             children: [
               const SizedBox(height: NilaSpacing.lg),
 
-              const Text(
+               Text(
                 'How should I\npronounce my name?',
                 style: NilaTextStyles.greeting,
               ),
 
               const SizedBox(height: NilaSpacing.md),
 
-              const Text(
+               Text(
                 'Type the pronunciation the way you would '
                 'naturally say it. This will help the voice '
                 'assistant recognize and say the name correctly.',
@@ -93,17 +93,17 @@ class _PronunciationScreenState extends State<PronunciationScreen> {
 
               TextField(
                 controller: pronunciationController,
-                style: const TextStyle(
+                style:  TextStyle(
                   color: NilaColors.textPrimary,
                   fontSize: 17,
                 ),
                 decoration: InputDecoration(
                   labelText: 'Pronunciation',
-                  labelStyle: const TextStyle(
+                  labelStyle:  TextStyle(
                     color: NilaColors.textSecondary,
                   ),
                   hintText: 'Example: Nee-la',
-                  hintStyle: const TextStyle(
+                  hintStyle:  TextStyle(
                     color: NilaColors.textMuted,
                   ),
                   filled: true,
@@ -118,7 +118,7 @@ class _PronunciationScreenState extends State<PronunciationScreen> {
                     borderRadius: BorderRadius.circular(
                       NilaSpacing.inputRadius,
                     ),
-                    borderSide: const BorderSide(
+                    borderSide:  BorderSide(
                       color: NilaColors.primaryBlue,
                     ),
                   ),
@@ -140,7 +140,7 @@ class _PronunciationScreenState extends State<PronunciationScreen> {
                     }
 
                     await flutterTts.stop();
-                    await flutterTts.setLanguage('en-US');
+                    await flutterTts.setLanguage('en-IN');
                     await flutterTts.setSpeechRate(0.45);
                     await flutterTts.setPitch(1.0);
                     await flutterTts.speak(pronunciation);
@@ -149,7 +149,7 @@ class _PronunciationScreenState extends State<PronunciationScreen> {
                   label: const Text('Hear pronunciation'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: NilaColors.primaryBlue,
-                    side: const BorderSide(
+                    side:  BorderSide(
                       color: NilaColors.primaryBlue,
                     ),
                     shape: RoundedRectangleBorder(
@@ -196,7 +196,7 @@ class _PronunciationScreenState extends State<PronunciationScreen> {
                     ),
                     elevation: 0,
                   ),
-                  child: const Text(
+                  child:  Text(
                     'Continue',
                     style: NilaTextStyles.button,
                   ),

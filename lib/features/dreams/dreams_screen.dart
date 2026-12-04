@@ -178,19 +178,19 @@ class _DreamsScreenState extends State<DreamsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool showFab = !_isLoading && _dreams.isNotEmpty;
+
     return Scaffold(
       backgroundColor: NilaColors.background,
       appBar: AppBar(
-        title: const Text('Dreams'),
+        title: const Text(
+          'Dreams',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         backgroundColor: NilaColors.background,
         elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: _addDream,
-            tooltip: 'Add dream',
-            icon: const Icon(Icons.add),
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(
@@ -200,11 +200,15 @@ class _DreamsScreenState extends State<DreamsScreen> {
               onRefresh: _loadDreams,
               child: _buildBody(),
             ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addDream,
-        tooltip: 'Add dream',
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: showFab
+          ? FloatingActionButton(
+              onPressed: _addDream,
+              backgroundColor: NilaColors.primaryBlue,
+              foregroundColor: Colors.white,
+              tooltip: 'Add dream',
+              child: const Icon(Icons.add),
+            )
+          : null,
     );
   }
 
@@ -216,8 +220,13 @@ class _DreamsScreenState extends State<DreamsScreen> {
     }).toList();
 
     return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 100),
+      physics: const ClampingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        10,
+        10,
+        10,
+        _dreams.isEmpty ? 16 : 88,
+      ),
       children: [
         _buildIntro(),
 
@@ -315,7 +324,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
         color: NilaColors.surface,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const Row(
+      child:  Row(
         children: [
           Icon(
             Icons.nightlight_round,
@@ -426,7 +435,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
                 ? 'No completed dreams yet'
                 : 'No active dreams',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style:  TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
               color: NilaColors.textPrimary,
@@ -447,28 +456,39 @@ class _DreamsScreenState extends State<DreamsScreen> {
 
   Widget _buildEmptyState() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 50, 24, 50),
+      padding: const EdgeInsets.fromLTRB(24, 36, 24, 36),
       decoration: BoxDecoration(
         color: NilaColors.surface,
         borderRadius: BorderRadius.circular(22),
       ),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(
+           Icon(
             Icons.nightlight_round,
-            size: 60,
+            size: 56,
+            color: NilaColors.primaryBlue,
           ),
-          SizedBox(height: 18),
-          Text(
+          const SizedBox(height: 16),
+           Text(
             'No dreams yet',
             style: NilaTextStyles.sectionTitle,
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 8),
-          Text(
+          const SizedBox(height: 8),
+           Text(
             'When you remember a dream, save it here.',
             style: NilaTextStyles.caption,
             textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: _addDream,
+            style: FilledButton.styleFrom(
+              backgroundColor: NilaColors.primaryBlue,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('Add dream'),
           ),
         ],
       ),
@@ -939,7 +959,7 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
       ),
       child: Row(
         children: [
-          const Icon(
+           Icon(
             Icons.check_circle,
             color: NilaColors.safetyGreen,
             size: 26,
@@ -949,7 +969,7 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                 Text(
                   'Dream Completed',
                   style: TextStyle(
                     fontSize: 17,
@@ -1140,7 +1160,7 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
+               Expanded(
                 child: Text(
                   'Milestones',
                   style: NilaTextStyles.sectionTitle,
@@ -1164,7 +1184,7 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
               ),
             )
           else if (_milestones.isEmpty)
-            const Text(
+             Text(
               'No milestones yet.',
               style: NilaTextStyles.caption,
             )
@@ -1968,7 +1988,7 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
+               Expanded(
                 child: Text(
                   'Collaborators',
                   style: NilaTextStyles.sectionTitle,
@@ -1983,7 +2003,7 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
           ),
           const SizedBox(height: 6),
           if (_dream.collaboratorUserIds.isEmpty)
-            const Text(
+             Text(
               'No collaborators yet.',
               style: NilaTextStyles.caption,
             )
@@ -2067,13 +2087,13 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
         children: [
           Row(
             children: [
-              const Icon(
+               Icon(
                 Icons.edit_note,
                 color: NilaColors.primaryBlue,
                 size: 24,
               ),
               const SizedBox(width: 10),
-              const Expanded(
+               Expanded(
                 child: Text(
                   'Progress Notes',
                   style: TextStyle(
@@ -2091,7 +2111,7 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
+           Text(
             'Record the progress you make along the way.',
             style: NilaTextStyles.caption,
           ),
@@ -2125,13 +2145,13 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
       ),
       child: Column(
         children: [
-          const Icon(
+           Icon(
             Icons.auto_stories_outlined,
             size: 32,
             color: NilaColors.textMuted,
           ),
           const SizedBox(height: 10),
-          const Text(
+           Text(
             'No progress notes yet',
             style: TextStyle(
               fontSize: 15,
@@ -2140,7 +2160,7 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+           Text(
             'Add a note whenever you make meaningful progress.',
             textAlign: TextAlign.center,
             style: NilaTextStyles.caption,
@@ -2170,7 +2190,7 @@ class _DreamDetailsScreenState extends State<_DreamDetailsScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+           Padding(
             padding: EdgeInsets.only(top: 2),
             child: Icon(
               Icons.circle,

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app/theme/nila_colors.dart';
 import '../../app/theme/nila_spacing.dart';
 import '../../app/theme/nila_text_style.dart';
 import 'services/nila_username_service.dart';
+import '../../core/security/nila_auth_service.dart';
+import '../../core/security/nila_profile_service.dart';
 
 class UsernameSetupScreen extends StatefulWidget {
   const UsernameSetupScreen({super.key});
@@ -13,11 +16,11 @@ class UsernameSetupScreen extends StatefulWidget {
 }
 
 class _UsernameSetupScreenState extends State<UsernameSetupScreen> {
-  final TextEditingController _usernameController =
-      TextEditingController();
+  final TextEditingController _usernameController = TextEditingController();
 
-  final NilaUsernameService _usernameService =
-      NilaUsernameService();
+  final NilaUsernameService _usernameService = NilaUsernameService();
+
+  final NilaProfileService _profileService = NilaProfileService.instance;
 
   bool _isSaving = false;
   String? _errorMessage;
@@ -35,8 +38,8 @@ class _UsernameSetupScreenState extends State<UsernameSetupScreen> {
   }
 
   Future<void> _saveUsername() async {
-    final username =
-        _usernameController.text.trim().toLowerCase();
+    final username = _usernameController.text.trim().toLowerCase();
+
     _usernameController.text = username;
 
     setState(() {
@@ -55,40 +58,71 @@ class _UsernameSetupScreenState extends State<UsernameSetupScreen> {
       _isSaving = true;
     });
 
-    await _usernameService.saveUsername(username);
+    try {
+      if (NilaAuthService.instance.isSignedIn) {
+        await _profileService.updateProfile(username: username);
+      }
 
-    if (!mounted) {
-      return;
+      await _usernameService.saveUsername(username);
+
+      if (!mounted) {
+        return;
+      }
+
+      Navigator.of(context).pop(username);
+    } on PostgrestException catch (error) {
+      debugPrint('NILA username update error: $error');
+
+      if (!mounted) {
+        return;
+      }
+
+      final isDuplicateUsername =
+          error.code == '23505' &&
+          error.message.toLowerCase().contains('username');
+
+      setState(() {
+        _errorMessage = isDuplicateUsername
+            ? 'This username is already taken. Please try another one.'
+            : (error.message.isNotEmpty
+                  ? error.message
+                  : 'Unable to update username right now.');
+      });
+    } catch (error) {
+      debugPrint('NILA username update error: $error');
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _errorMessage = 'Unable to save username. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
     }
-
-    setState(() {
-      _isSaving = false;
-    });
-
-    Navigator.of(context).pop(username);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: NilaColors.background,
-      appBar: AppBar(
-        title: const Text('NILA Username'),
-      ),
+      appBar: AppBar(title: const Text('NILA Username')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(NilaSpacing.lg),
           children: [
             const SizedBox(height: NilaSpacing.lg),
 
-            const Text(
-              'Choose your NILA username',
-              style: NilaTextStyles.greeting,
-            ),
+            Text('Choose your NILA username', style: NilaTextStyles.greeting),
 
             const SizedBox(height: NilaSpacing.sm),
 
-            const Text(
+            Text(
               'Your username helps people find you on NILA.',
               style: NilaTextStyles.body,
             ),
@@ -110,10 +144,7 @@ class _UsernameSetupScreenState extends State<UsernameSetupScreen> {
                 counterText: '',
                 errorText: _errorMessage,
                 border: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(
-                    NilaSpacing.inputRadius,
-                  ),
+                  borderRadius: BorderRadius.circular(NilaSpacing.inputRadius),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -129,8 +160,7 @@ class _UsernameSetupScreenState extends State<UsernameSetupScreen> {
                   backgroundColor: NilaColors.primaryBlue,
                   foregroundColor: NilaColors.textPrimary,
                   shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(
+                    borderRadius: BorderRadius.circular(
                       NilaSpacing.buttonRadius,
                     ),
                   ),
@@ -139,14 +169,9 @@ class _UsernameSetupScreenState extends State<UsernameSetupScreen> {
                     ? const SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text(
-                        'Save Username',
-                        style: NilaTextStyles.button,
-                      ),
+                    : Text('Save Username', style: NilaTextStyles.button),
               ),
             ),
           ],

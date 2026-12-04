@@ -54,7 +54,7 @@ class SettingsSection extends StatelessWidget {
                   children: [
                     children[index],
                     if (index < children.length - 1)
-                      const Divider(
+                       Divider(
                         height: 1,
                         indent: 78,
                         color: NilaColors.surfaceElevated,

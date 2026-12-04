@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/security/nila_auth_service.dart';
 import '../../core/security/secure_storage_service.dart';
 import '../home/nila_home_screen.dart';
 import '../onboarding/state/onboarding_controller.dart';
 import '../onboarding/welcome_screen.dart';
 import 'pin_unlock_screen.dart';
+import '../social/services/nila_identity_service.dart';
 
 class SecurityGate extends StatefulWidget {
   const SecurityGate({super.key});
@@ -17,10 +19,14 @@ class _SecurityGateState extends State<SecurityGate> {
   final SecureStorageService secureStorage =
       SecureStorageService();
 
+  final NilaIdentityService nilaIdentityService =
+      NilaIdentityService();
+
   final OnboardingController controller =
       OnboardingController();
 
   bool? hasPin;
+  bool isUnlocked = false;
 
   @override
   void initState() {
@@ -29,6 +35,13 @@ class _SecurityGateState extends State<SecurityGate> {
   }
 
   Future<void> _checkSecurity() async {
+    await nilaIdentityService.getOrCreateUserId();
+
+    final nilaId = await nilaIdentityService.getOrCreateNilaId();
+
+    debugPrint('NILA: User ID = ${await nilaIdentityService.getOrCreateUserId()}');
+    debugPrint('NILA: NILA ID = $nilaId');
+    
     final pinExists = await secureStorage.hasPin();
 
     debugPrint('NILA: PIN exists = $pinExists');
@@ -106,15 +119,15 @@ class _SecurityGateState extends State<SecurityGate> {
     }
 
     if (hasPin == true) {
+      if (isUnlocked || NilaAuthService.instance.authenticatedThisLaunch) {
+        return NilaHomeScreen(controller: controller);
+      }
       return PinUnlockScreen(
         onUnlocked: () {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => NilaHomeScreen(
-                controller: controller,
-              ),
-            ),
-          );
+          if (!mounted) return;
+          setState(() {
+            isUnlocked = true;
+          });
         },
       );
     }

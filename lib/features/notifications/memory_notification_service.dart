@@ -4,6 +4,7 @@ import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../security/memories/models/memory.dart';
+import 'nila_notification_service.dart';
 
 class MemoryNotificationService {
   MemoryNotificationService._();
@@ -30,8 +31,10 @@ class MemoryNotificationService {
 
     await _plugin.initialize(settings: initializationSettings);
 
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     await android?.requestNotificationsPermission();
 
     _initialized = true;
@@ -75,6 +78,13 @@ class MemoryNotificationService {
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.dateAndTime,
       payload: memory.id,
+    );
+    await NilaNotificationService.instance.scheduleInboxEntry(
+      id: 'memory:${memory.id}:$year',
+      title: 'A memory from this day',
+      body: '${memory.title} • ${memory.createdAt.year}',
+      type: NilaNotificationType.memory,
+      receivedAt: scheduled.toLocal(),
     );
   }
 

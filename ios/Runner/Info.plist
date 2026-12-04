@@ -24,6 +24,12 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>NILA uses the camera to take your profile picture.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>NILA uses your photo library to choose a profile picture.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>NILA uses your location only to show location permission status in Settings.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

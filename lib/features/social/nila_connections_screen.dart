@@ -6,6 +6,7 @@ import '../../app/theme/nila_text_style.dart';
 import 'models/nila_connection.dart';
 import 'services/nila_connection_service.dart';
 import 'nila_user_discovery_screen.dart';
+import 'screens/nila_circles_screen.dart';
 
 class NilaConnectionsScreen extends StatefulWidget {
   const NilaConnectionsScreen({super.key});
@@ -87,6 +88,21 @@ class _NilaConnectionsScreenState
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  builder: (_) => const NilaCirclesScreen(),
+                ),
+              );
+            },
+            tooltip: 'Circles',
+            icon: const Icon(
+              Icons.circle_outlined,
+            ),
+          ),
+
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
                   builder: (_) =>
                       const NilaUserDiscoveryScreen(),
                 ),
@@ -117,7 +133,7 @@ class _NilaConnectionsScreenState
                 100,
               ),
               children: [
-                const Text(
+                 Text(
                   'People you connect with on NILA.',
                   style: NilaTextStyles.body,
                 ),
@@ -262,7 +278,7 @@ class _RequestCard extends StatelessWidget {
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
-          const Text(
+           Text(
             'Connection request',
             style: NilaTextStyles.sectionTitle,
           ),
@@ -333,7 +349,7 @@ class _ConnectionCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
+           Icon(
             Icons.person_outline,
             color: NilaColors.blueSoft,
           ),

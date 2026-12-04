@@ -733,7 +733,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+               Text(
                 'Sort memories',
                 style: NilaTextStyles.sectionTitle,
               ),
@@ -877,7 +877,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
         actions: [
           IconButton(
             onPressed: _showSortOptions,
-            icon: const Icon(
+            icon:  Icon(
               Icons.filter_list_outlined,
               color: NilaColors.primaryBlue,
             ),
@@ -894,7 +894,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
       ),
 
       body: _isLoading
-          ? const Center(
+          ?  Center(
               child: CircularProgressIndicator(
                 color: NilaColors.primaryBlue,
               ),
@@ -923,7 +923,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
           height: NilaSpacing.lg,
         ),
 
-        const Text(
+         Text(
           'All memories',
           style: NilaTextStyles.sectionTitle,
         ),
@@ -950,7 +950,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
       children: [
         Row(
           children: [
-            const Expanded(
+             Expanded(
               child: Text(
                 'Folders',
                 style: NilaTextStyles.sectionTitle,
@@ -960,7 +960,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
             IconButton(
               onPressed: _createFolder,
               visualDensity: VisualDensity.compact,
-              icon: const Icon(
+              icon:  Icon(
                 Icons.add_circle_outline,
                 color: NilaColors.primaryBlue,
                 size: 27,
@@ -1083,7 +1083,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
                         children: [
                           Text(
                             folder.name,
-                            style: const TextStyle(
+                            style:  TextStyle(
                               color: NilaColors.textPrimary,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -1209,7 +1209,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
               crossAxisAlignment:
                   CrossAxisAlignment.start,
               children: [
-                const Icon(
+                 Icon(
                   Icons.psychology_outlined,
                   color: NilaColors.primaryBlue,
                   size: 30,
@@ -1312,7 +1312,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
                       _requestDelete(memory),
                   visualDensity:
                       VisualDensity.compact,
-                  icon: const Icon(
+                  icon:  Icon(
                     Icons.delete_outline,
                     color:
                         NilaColors.textSecondary,
@@ -1338,7 +1338,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
       ),
       child: Column(
         children: [
-          const Icon(
+           Icon(
             Icons.psychology_outlined,
             size: 48,
             color: NilaColors.primaryBlue,
@@ -1348,7 +1348,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
             height: NilaSpacing.md,
           ),
 
-          const Text(
+           Text(
             'No memories yet',
             style: NilaTextStyles.sectionTitle,
           ),
@@ -1357,7 +1357,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
             height: NilaSpacing.sm,
           ),
 
-          const Text(
+           Text(
             'Create a memory and organize it into a folder.',
             style: NilaTextStyles.caption,
             textAlign: TextAlign.center,

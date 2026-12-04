@@ -123,7 +123,7 @@ class _NilaReferralScreenState
               child: CircularProgressIndicator(),
             )
           : _referral == null
-              ? const Center(
+              ?  Center(
                   child: Text(
                     'Unable to load referral',
                     style: NilaTextStyles.body,
@@ -142,7 +142,7 @@ class _NilaReferralScreenState
                     100,
                   ),
                   children: [
-                    const Text(
+                     Text(
                       'Invite people to join NILA.',
                       style:
                           NilaTextStyles.greeting,
@@ -152,7 +152,7 @@ class _NilaReferralScreenState
                       height: NilaSpacing.sm,
                     ),
 
-                    const Text(
+                     Text(
                       'Share your referral code or QR '
                       'code with someone you want to '
                       'invite.',
@@ -278,7 +278,7 @@ class _ReferralCodeCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
+           Icon(
             Icons.card_giftcard_outlined,
             color: NilaColors.blueSoft,
           ),
@@ -292,7 +292,7 @@ class _ReferralCodeCard extends StatelessWidget {
               crossAxisAlignment:
                   CrossAxisAlignment.start,
               children: [
-                const Text(
+                 Text(
                   'Referral Code',
                   style:
                       NilaTextStyles.caption,
@@ -347,7 +347,7 @@ class _ReferralLinkCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
+           Icon(
             Icons.link_outlined,
             color: NilaColors.blueSoft,
           ),

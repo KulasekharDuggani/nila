@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:local_auth/local_auth.dart';
 import 'pin_setup_screen.dart';
 import '../../app/theme/nila_colors.dart';
 import '../../app/theme/nila_spacing.dart';
 import '../../app/theme/nila_text_style.dart';
+import '../../core/security/biometric_account_service.dart';
+import '../../core/security/nila_auth_service.dart';
 import 'state/onboarding_controller.dart';
 
 class SecuritySetupScreen extends StatefulWidget {
@@ -18,7 +21,70 @@ class SecuritySetupScreen extends StatefulWidget {
 }
 
 class _SecuritySetupScreenState extends State<SecuritySetupScreen> {
+  final LocalAuthentication _localAuth = LocalAuthentication();
   bool useBiometrics = true;
+  bool isLinking = false;
+
+  Future<void> _continueToPinSetup() async {
+    if (useBiometrics) {
+      final user = NilaAuthService.instance.currentUser;
+      final password = NilaAuthService.instance.sessionPassword;
+      if (user != null &&
+          user.email != null &&
+          password != null &&
+          password.isNotEmpty) {
+        setState(() {
+          isLinking = true;
+        });
+        try {
+          final biometricService = BiometricAccountService.instance;
+          final alreadyLinked = await biometricService.isLinkedToUser(user.id);
+          final linkedToOther =
+              await biometricService.isLinkedToDifferentUser(user.id);
+
+          if (!alreadyLinked && !linkedToOther) {
+            final supported = await _localAuth.isDeviceSupported();
+            final enrolled = supported
+                ? await _localAuth.getAvailableBiometrics()
+                : <BiometricType>[];
+            if (enrolled.isNotEmpty) {
+              final verified = await _localAuth.authenticate(
+                localizedReason:
+                    'Scan your fingerprint to link biometric login to ${user.email}',
+                biometricOnly: true,
+                persistAcrossBackgrounding: true,
+              );
+              if (verified) {
+                await biometricService.linkAccount(
+                  userId: user.id,
+                  email: user.email!,
+                  password: password,
+                );
+              }
+            }
+          }
+        } catch (_) {
+          // Proceed to PIN setup even if biometric registration is skipped.
+        } finally {
+          if (mounted) {
+            setState(() {
+              isLinking = false;
+            });
+          }
+        }
+      }
+    }
+
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PinSetupScreen(
+          controller: widget.controller,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,14 +102,14 @@ class _SecuritySetupScreenState extends State<SecuritySetupScreen> {
             children: [
               const SizedBox(height: NilaSpacing.lg),
 
-              const Text(
+               Text(
                 'Keep NILA\nprivate.',
                 style: NilaTextStyles.greeting,
               ),
 
               const SizedBox(height: NilaSpacing.md),
 
-              const Text(
+               Text(
                 'Your personal space should stay yours. '
                 'Choose how you want to protect it.',
                 style: NilaTextStyles.body,
@@ -60,7 +126,7 @@ class _SecuritySetupScreenState extends State<SecuritySetupScreen> {
                     NilaSpacing.cardRadius,
                   ),
                 ),
-                child: const Column(
+                child:  Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
@@ -99,13 +165,13 @@ class _SecuritySetupScreenState extends State<SecuritySetupScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                     Icon(
                       Icons.fingerprint,
                       color: NilaColors.safetyGreen,
                       size: 30,
                     ),
                     const SizedBox(width: NilaSpacing.md),
-                    const Expanded(
+                     Expanded(
                       child: Column(
                         crossAxisAlignment:
                             CrossAxisAlignment.start,
@@ -140,16 +206,7 @@ class _SecuritySetupScreenState extends State<SecuritySetupScreen> {
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => PinSetupScreen(
-                          controller: widget.controller,
-                        ),
-                      ),
-                    );
-                  },
+                  onPressed: isLinking ? null : _continueToPinSetup,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: NilaColors.primaryBlue,
                     foregroundColor: NilaColors.textPrimary,
@@ -160,7 +217,7 @@ class _SecuritySetupScreenState extends State<SecuritySetupScreen> {
                     ),
                     elevation: 0,
                   ),
-                  child: const Text(
+                  child:  Text(
                     'Set up security',
                     style: NilaTextStyles.button,
                   ),

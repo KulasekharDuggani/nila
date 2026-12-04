@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nila/app/theme/nila_colors.dart';
 import 'package:nila/app/theme/nila_spacing.dart';
 import 'package:nila/app/theme/nila_text_style.dart';
+import 'package:nila/app/widgets/nila_logo.dart';
 import 'assistant_name_screen.dart';
 import 'state/onboarding_controller.dart';
 
@@ -27,33 +28,25 @@ class WelcomeScreen extends StatelessWidget {
             children: [
               const Spacer(flex: 2),
 
-              // NILA identity
-              Container(
-                width: 88,
-                height: 88,
-                decoration: BoxDecoration(
-                  color: NilaColors.primaryBlue.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: NilaColors.primaryBlue.withValues(alpha: 0.35),
-                    width: 1,
-                  ),
-                ),
-                child: const Center(
-                  child: Text(
-                    'N',
-                    style: TextStyle(
-                      fontSize: 42,
-                      fontWeight: FontWeight.w700,
-                      color: NilaColors.primaryBlue,
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (context, progress, child) {
+                  return Opacity(
+                    opacity: progress,
+                    child: Transform.scale(
+                      scale: 0.8 + (0.2 * progress),
+                      child: child,
                     ),
-                  ),
-                ),
+                  );
+                },
+                child: const NilaLogo(size: 88),
               ),
 
               const SizedBox(height: NilaSpacing.xl),
 
-              const Text(
+               Text(
                 'Welcome to NILA',
                 textAlign: TextAlign.center,
                 style: NilaTextStyles.greeting,
@@ -61,7 +54,7 @@ class WelcomeScreen extends StatelessWidget {
 
               const SizedBox(height: NilaSpacing.md),
 
-              const Text(
+               Text(
                 'A private space for your dreams,\n'
                 'your plans, your people, and your safety.',
                 textAlign: TextAlign.center,
@@ -95,7 +88,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     elevation: 0,
                   ),
-                  child: const Text(
+                  child:  Text(
                     'Get Started',
                     style: NilaTextStyles.button,
                   ),
@@ -104,9 +97,19 @@ class WelcomeScreen extends StatelessWidget {
 
               const SizedBox(height: NilaSpacing.md),
 
-              const Text(
+               Text(
                 'Your space stays yours.',
                 style: NilaTextStyles.caption,
+              ),
+
+              const SizedBox(height: NilaSpacing.sm),
+
+              Text(
+                'Created by Sekhar Duggani',
+                style: NilaTextStyles.caption.copyWith(
+                  fontSize: 11,
+                  color: NilaColors.textMuted,
+                ),
               ),
 
               const SizedBox(height: NilaSpacing.lg),

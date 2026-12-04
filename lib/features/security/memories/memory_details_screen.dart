@@ -95,7 +95,7 @@ class _MemoryDetailsScreenState
       appBar: AppBar(
         backgroundColor: NilaColors.background,
         elevation: 0,
-        title: const Text(
+        title:  Text(
           'Memory',
           style: TextStyle(
             color: NilaColors.textPrimary,
@@ -105,14 +105,14 @@ class _MemoryDetailsScreenState
         actions: [
           IconButton(
             onPressed: _editMemory,
-            icon: const Icon(
+            icon:  Icon(
               Icons.edit_outlined,
               color: NilaColors.primaryBlue,
             ),
             tooltip: 'Edit',
           ),
           PopupMenuButton<String>(
-            icon: const Icon(
+            icon:  Icon(
               Icons.more_vert,
               color: NilaColors.textPrimary,
             ),
@@ -140,7 +140,7 @@ class _MemoryDetailsScreenState
           children: [
             Text(
               _memory.title,
-              style: const TextStyle(
+              style:  TextStyle(
                 color: NilaColors.textPrimary,
                 fontSize: 25,
                 fontWeight: FontWeight.w700,
@@ -149,7 +149,7 @@ class _MemoryDetailsScreenState
             const SizedBox(height: NilaSpacing.sm),
             Row(
               children: [
-                const Icon(Icons.folder_outlined, size: 18, color: NilaColors.primaryBlue),
+                 Icon(Icons.folder_outlined, size: 18, color: NilaColors.primaryBlue),
                 const SizedBox(width: NilaSpacing.xs),
                 Text(_memory.category, style: NilaTextStyles.caption),
               ],
@@ -270,7 +270,7 @@ class _MemoryFormDialogState extends State<_MemoryFormDialog> {
       backgroundColor: NilaColors.surface,
       title: Text(
         widget.title,
-        style: const TextStyle(
+        style:  TextStyle(
           color: NilaColors.textPrimary,
           fontWeight: FontWeight.w700,
         ),
@@ -284,7 +284,7 @@ class _MemoryFormDialogState extends State<_MemoryFormDialog> {
               autofocus: true,
               maxLines: 1,
               textInputAction: TextInputAction.next,
-              style: const TextStyle(
+              style:  TextStyle(
                 color: NilaColors.textPrimary,
               ),
               decoration: const InputDecoration(
@@ -296,7 +296,7 @@ class _MemoryFormDialogState extends State<_MemoryFormDialog> {
             TextField(
               controller: _descriptionController,
               maxLines: 6,
-              style: const TextStyle(
+              style:  TextStyle(
                 color: NilaColors.textPrimary,
               ),
               decoration: const InputDecoration(

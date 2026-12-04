@@ -6,6 +6,7 @@ import '../../app/theme/nila_colors.dart';
 import '../../app/theme/nila_spacing.dart';
 import '../../app/theme/nila_text_style.dart';
 import '../../core/assistant/nila_assistant_service.dart';
+import '../settings/services/nila_settings_preferences_service.dart';
 import '../onboarding/state/onboarding_controller.dart';
 
 class NilaAssistantPage extends StatefulWidget {
@@ -82,18 +83,17 @@ class _NilaAssistantPageState
 
   Future<void> _initializeTts() async {
     await flutterTts.awaitSpeakCompletion(true);
-
-    final voices = await flutterTts.getVoices;
-
-    debugPrint('NILA available TTS voices:');
-
-    for (final voice in voices) {
-      debugPrint(voice.toString());
+    final voice =
+        await NilaSettingsPreferencesService.instance.loadVoiceSettings();
+    await flutterTts.setLanguage(voice.language);
+    await flutterTts.setSpeechRate(voice.speechRate);
+    await flutterTts.setPitch(voice.pitch);
+    if (voice.voiceName != null && voice.voiceLocale != null) {
+      await flutterTts.setVoice({
+        'name': voice.voiceName!,
+        'locale': voice.voiceLocale!,
+      });
     }
-
-    await flutterTts.setLanguage('te-IN');
-    await flutterTts.setSpeechRate(0.45);
-    await flutterTts.setPitch(1.0);
 
     flutterTts.setStartHandler(() {
       if (!mounted) return;
@@ -220,8 +220,46 @@ class _NilaAssistantPageState
 
   Future<void> _speakResponse(String response) async {
     if (response.trim().isEmpty) return;
+    final preferences = NilaSettingsPreferencesService.instance;
+    final aiSettings = await preferences.loadAiSettings();
+    if (!aiSettings.speakResponses) return;
+    final voice = await preferences.loadVoiceSettings();
 
     await flutterTts.stop();
+    await flutterTts.setLanguage(voice.language);
+    await flutterTts.setSpeechRate(voice.speechRate);
+    await flutterTts.setPitch(voice.pitch);
+    if (voice.voiceName != null && voice.voiceLocale != null) {
+      await flutterTts.setVoice({
+        'name': voice.voiceName!,
+        'locale': voice.voiceLocale!,
+      });
+    }
+
+    // Remove Markdown formatting before sending text to TTS.
+    String spokenResponse = response
+        .replaceAll(RegExp(r'\*\*'), '')
+        .replaceAll(RegExp(r'__'), '')
+        .replaceAll(RegExp(r'(?<!\*)\*(?!\*)'), '')
+        .replaceAll('`', '')
+        .replaceAll(RegExp(r'[_~]'), '');
+
+    // Use the saved pronunciation for the assistant's name.
+    final name =
+        widget.controller.data.identity.name.trim();
+
+    final pronunciation =
+        widget.controller.data.identity.pronunciation.trim();
+
+    if (name.isNotEmpty &&
+        pronunciation.isNotEmpty &&
+        pronunciation.toLowerCase() != name.toLowerCase()) {
+      final namePattern =
+          RegExp(RegExp.escape(name), caseSensitive: false);
+
+      spokenResponse =
+          spokenResponse.replaceAll(namePattern, pronunciation);
+    }
 
     if (mounted) {
       setState(() {
@@ -229,7 +267,7 @@ class _NilaAssistantPageState
       });
     }
 
-    await flutterTts.speak(response);
+    await flutterTts.speak(spokenResponse);
   }
 
   Future<void> _toggleListening() async {
@@ -264,14 +302,14 @@ class _NilaAssistantPageState
 
         const SizedBox(height: NilaSpacing.sm),
 
-        const Text(
+         Text(
           'I’m here when you need me.',
           style: NilaTextStyles.body,
         ),
 
         const SizedBox(height: NilaSpacing.xl),
 
-        const Text(
+         Text(
           'Quick actions',
           style: NilaTextStyles.sectionTitle,
         ),
@@ -331,7 +369,7 @@ class _NilaAssistantPageState
           ),
           child: Column(
             children: [
-              const Icon(
+               Icon(
                 Icons.graphic_eq,
                 size: 54,
                 color: NilaColors.primaryBlue,
@@ -351,7 +389,7 @@ class _NilaAssistantPageState
                 height: NilaSpacing.xs,
               ),
 
-              const Text(
+               Text(
                 'Your companion is here whenever you need to talk.',
                 textAlign: TextAlign.center,
                 style: NilaTextStyles.caption,
@@ -390,7 +428,7 @@ class _NilaAssistantPageState
           alignment: Alignment.centerLeft,
           child: Text(
             name,
-            style: const TextStyle(
+            style:  TextStyle(
               color: NilaColors.textPrimary,
               fontSize: 20,
               fontWeight: FontWeight.w700,
@@ -418,7 +456,7 @@ class _NilaAssistantPageState
                                 NilaColors.primaryBlue,
                           ),
                         ),
-                        child: const Icon(
+                        child:  Icon(
                           Icons.graphic_eq,
                           size: 48,
                           color:
@@ -661,11 +699,11 @@ class _NilaAssistantPageState
                     width: 44,
                     height: 44,
                     decoration:
-                        const BoxDecoration(
+                         BoxDecoration(
                       color: NilaColors.surface,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child:  Icon(
                       Icons.nightlight_outlined,
                       color:
                           NilaColors.primaryBlue,
@@ -678,7 +716,7 @@ class _NilaAssistantPageState
 
                   Text(
                     name,
-                    style: const TextStyle(
+                    style:  TextStyle(
                       color:
                           NilaColors.textPrimary,
                       fontSize: 20,
@@ -713,7 +751,7 @@ class _NilaAssistantPageState
         8,
         8,
       ),
-      decoration: const BoxDecoration(
+      decoration:  BoxDecoration(
         color: NilaColors.background,
       ),
       child: SizedBox(
@@ -879,7 +917,7 @@ class _AssistantNavButton
               maxLines: 1,
               overflow:
                   TextOverflow.ellipsis,
-              style: const TextStyle(
+              style:  TextStyle(
                 color:
                     NilaColors.primaryBlue,
                 fontSize: 10,

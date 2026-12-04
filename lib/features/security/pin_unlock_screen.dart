@@ -4,6 +4,8 @@ import 'package:local_auth/local_auth.dart';
 import '../../app/theme/nila_colors.dart';
 import '../../app/theme/nila_spacing.dart';
 import '../../app/theme/nila_text_style.dart';
+import '../../core/security/biometric_account_service.dart';
+import '../../core/security/nila_auth_service.dart';
 import '../../core/security/secure_storage_service.dart';
 
 class PinUnlockScreen extends StatefulWidget {
@@ -52,6 +54,19 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
 
   Future<void> _prepareBiometricAuthentication() async {
     try {
+      final currentUserId = NilaAuthService.instance.currentUser?.id;
+      if (currentUserId != null &&
+          await BiometricAccountService.instance
+              .isLinkedToDifferentUser(currentUserId)) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          biometricAvailable = false;
+        });
+        return;
+      }
+
       final isSupported =
           await localAuth.isDeviceSupported();
 
@@ -83,6 +98,51 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
         'NILA: Biometric setup failed: $error',
       );
     }
+  }
+
+  Future<void> _unlock() async {
+    final pin = pinController.text.trim();
+
+    setState(() {
+      errorMessage = null;
+    });
+
+    if (pin.length != 4) {
+      setState(() {
+        errorMessage = 'Enter your 4-digit PIN.';
+      });
+      return;
+    }
+
+    setState(() {
+      isChecking = true;
+    });
+
+    final isCorrect =
+        await secureStorage.verifyPin(pin);
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      isChecking = false;
+    });
+
+    if (isCorrect) {
+      debugPrint(
+        'PIN verified successfully.',
+      );
+
+      widget.onUnlocked?.call();
+      return;
+    }
+
+    setState(() {
+      errorMessage =
+          'Incorrect PIN. Please try again.';
+      pinController.clear();
+    });
   }
 
   Future<void> _authenticateWithBiometric() async {
@@ -143,51 +203,6 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
     }
   }
 
-  Future<void> _unlock() async {
-    final pin = pinController.text.trim();
-
-    setState(() {
-      errorMessage = null;
-    });
-
-    if (pin.length != 4) {
-      setState(() {
-        errorMessage = 'Enter your 4-digit PIN.';
-      });
-      return;
-    }
-
-    setState(() {
-      isChecking = true;
-    });
-
-    final isCorrect =
-        await secureStorage.verifyPin(pin);
-
-    if (!mounted) {
-      return;
-    }
-
-    setState(() {
-      isChecking = false;
-    });
-
-    if (isCorrect) {
-      debugPrint(
-        'PIN verified successfully.',
-      );
-
-      widget.onUnlocked?.call();
-      return;
-    }
-
-    setState(() {
-      errorMessage =
-          'Incorrect PIN. Please try again.';
-      pinController.clear();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -205,7 +220,7 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
               Container(
                 width: 72,
                 height: 72,
-                decoration: const BoxDecoration(
+                decoration:  BoxDecoration(
                   color: NilaColors.surface,
                   shape: BoxShape.circle,
                 ),
@@ -220,7 +235,7 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
 
               const SizedBox(height: NilaSpacing.xl),
 
-              const Text(
+               Text(
                 'Welcome back.',
                 style: NilaTextStyles.greeting,
                 textAlign: TextAlign.center,
@@ -238,64 +253,13 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
 
               const SizedBox(height: NilaSpacing.xl),
 
-              if (biometricAvailable) ...[
-                SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: OutlinedButton.icon(
-                    onPressed:
-                        isAuthenticatingBiometrically || isChecking
-                            ? null
-                            : _authenticateWithBiometric,
-                    icon: isAuthenticatingBiometrically
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Icon(
-                            Icons.fingerprint,
-                            size: 28,
-                          ),
-                    label: Text(
-                      isAuthenticatingBiometrically
-                          ? 'Checking biometric...'
-                          : 'Use fingerprint',
-                      style: NilaTextStyles.button,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: NilaColors.textPrimary,
-                      side: const BorderSide(
-                        color: NilaColors.primaryBlue,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          NilaSpacing.buttonRadius,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: NilaSpacing.lg),
-
-                const Text(
-                  'or enter your PIN',
-                  style: NilaTextStyles.caption,
-                ),
-
-                const SizedBox(height: NilaSpacing.lg),
-              ],
-
               TextField(
                 controller: pinController,
                 keyboardType: TextInputType.number,
                 obscureText: obscurePin,
                 maxLength: 4,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style:  TextStyle(
                   color: NilaColors.textPrimary,
                   fontSize: 24,
                   letterSpacing: 10,
@@ -303,7 +267,7 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
                 decoration: InputDecoration(
                   counterText: '',
                   hintText: '••••',
-                  hintStyle: const TextStyle(
+                  hintStyle:  TextStyle(
                     color: NilaColors.textMuted,
                     letterSpacing: 8,
                   ),
@@ -331,7 +295,7 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
                     borderRadius: BorderRadius.circular(
                       NilaSpacing.inputRadius,
                     ),
-                    borderSide: const BorderSide(
+                    borderSide:  BorderSide(
                       color: NilaColors.primaryBlue,
                     ),
                   ),
@@ -378,22 +342,64 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
                             strokeWidth: 2,
                           ),
                         )
-                      : const Text(
+                      :  Text(
                           'Unlock NILA',
                           style: NilaTextStyles.button,
                         ),
                 ),
               ),
 
+              if (biometricAvailable) ...[
+                const SizedBox(height: NilaSpacing.md),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed:
+                        isAuthenticatingBiometrically || isChecking
+                            ? null
+                            : _authenticateWithBiometric,
+                    icon: isAuthenticatingBiometrically
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.fingerprint,
+                            size: 28,
+                          ),
+                    label: Text(
+                      isAuthenticatingBiometrically
+                          ? 'Checking biometric...'
+                          : 'Use fingerprint',
+                      style: NilaTextStyles.button,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: NilaColors.textPrimary,
+                      side:  BorderSide(
+                        color: NilaColors.primaryBlue,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          NilaSpacing.buttonRadius,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+
               const SizedBox(height: NilaSpacing.xl),
 
-              const Text(
+               Text(
                 'Your private space stays yours.',
                 style: NilaTextStyles.caption,
                 textAlign: TextAlign.center,
               ),
-
-              const SizedBox(height: NilaSpacing.md),
             ],
           ),
         ),

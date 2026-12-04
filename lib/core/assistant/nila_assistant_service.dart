@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../../features/settings/services/nila_settings_preferences_service.dart';
+
 class NilaAssistantService {
   final String Function() getAssistantName;
   final String Function() getPronunciation;
@@ -149,6 +151,13 @@ class NilaAssistantService {
     HttpClient? client;
 
     try {
+      final preferences =
+          NilaSettingsPreferencesService.instance;
+      final settings = await preferences.loadAiSettings();
+      if (!settings.aiEnabled) {
+        return 'AI responses are turned off in Settings.';
+      }
+      await preferences.recordAiRequest();
       client = HttpClient();
 
       final request = await client
@@ -168,8 +177,10 @@ class NilaAssistantService {
         'pronunciation': getPronunciation(),
         'personality': getPersonality(),
 
-        // Recent conversation only.
-        'conversation': _conversation,
+        'conversation': settings.includeConversationContext
+            ? _conversation
+            : const <Map<String, String>>[],
+        'responseStyle': settings.responseStyle,
       });
 
       request.write(body);
